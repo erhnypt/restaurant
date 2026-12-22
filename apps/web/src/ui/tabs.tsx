@@ -19,7 +19,7 @@ export function Tabs({ value, onValueChange, tabs, children, label }: {
           <RTabs.Trigger
             key={t.value}
             value={t.value}
-            className="-mb-px min-h-11 shrink-0 border-b-2 border-transparent px-3 font-semibold text-muted data-[state=active]:border-primary data-[state=active]:text-text"
+            className="-mb-px min-h-11 shrink-0 -outline-offset-2 border-b-2 border-transparent px-3 font-semibold text-muted data-[state=active]:border-primary data-[state=active]:text-text"
           >
             {t.label}
           </RTabs.Trigger>
@@ -49,7 +49,7 @@ export function SegmentedControl({ value, onValueChange, options, label, classNa
         <ToggleGroup.Item
           key={o.value}
           value={o.value}
-          className="min-h-9 shrink-0 flex-1 rounded-md px-3 text-13 font-semibold text-muted data-[state=on]:bg-surface data-[state=on]:text-text data-[state=on]:ring-1 data-[state=on]:ring-line-strong"
+          className="min-h-9 shrink-0 flex-1 rounded-md px-3 text-13 font-semibold whitespace-nowrap text-muted data-[state=on]:bg-surface data-[state=on]:text-text data-[state=on]:ring-1 data-[state=on]:ring-line-strong"
         >
           {o.label}
         </ToggleGroup.Item>

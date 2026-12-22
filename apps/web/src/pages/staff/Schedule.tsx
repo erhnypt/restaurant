@@ -291,7 +291,7 @@ export function Schedule({ staff }: { staff?: StaffMember[] }) {
             <XAxis dataKey="short" {...chartAxis} />
             <YAxis width={40} {...chartAxis} />
             <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltip format={(v) => hours(v)} />} />
-            <Bar dataKey="hours" name="Saat" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={40} />
+            <Bar isAnimationActive={false} dataKey="hours" name="Saat" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={40} />
           </BarChart>
         </ChartFrame>
       )}

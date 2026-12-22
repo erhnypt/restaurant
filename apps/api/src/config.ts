@@ -26,6 +26,8 @@ const schema = z.object({
   BILLING_ACCOUNT_NAME: z.string().trim().default(''),
   BILLING_BANK_NAME: z.string().trim().default(''),
   BILLING_IBAN: z.string().trim().default(''),
+  /** IP başına saatlik kayıt. Üretimde her zaman 5'tir (aşağıda); yalnızca e2e koşusu yükseltir. */
+  SIGNUP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(5),
   DB_POOL_MAX: z.coerce.number().int().min(1).default(10),
 });
 
@@ -50,7 +52,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`Geçersiz ortam değişkenleri:\n${z.prettifyError(parsed.error)}`);
   }
   if (prod && parsed.data.JWT_SECRET === DEV.JWT_SECRET) throw new Error('JWT_SECRET üretim için değiştirilmeli.');
-  return parsed.data;
+  return prod ? { ...parsed.data, SIGNUP_LIMIT_PER_HOUR: 5 } : parsed.data;
 }
 
 export function ownerDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {

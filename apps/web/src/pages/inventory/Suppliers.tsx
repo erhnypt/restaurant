@@ -56,7 +56,7 @@ function SupplierDrawer({ supplier, onClose }: { supplier: Supplier | null; onCl
         <Field label="E-posta" optional><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={200} /></Field>
         <div className="flex flex-col gap-1">
           <span className="text-13 font-semibold">Teslim süresi (gün)</span>
-          <NumberStepper label="Teslim süresi" value={leadDays} onChange={(v) => setLeadDays(Math.round(v))} max={365} />
+          <NumberStepper label="Teslim süresi" value={leadDays} onChange={(v) => setLeadDays(v)} max={365} />
         </div>
         <FormError>{save.error ? errorMessage(save.error) : null}</FormError>
       </form>

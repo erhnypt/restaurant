@@ -61,7 +61,7 @@ export default function ReportsPage() {
           label="Rapor aralığı"
           value={range}
           onValueChange={(v) => setParams({ gun: v }, { replace: true })}
-          options={RANGES.map((r) => ({ value: r, label: <span className="whitespace-nowrap">{r} gün</span> }))}
+          options={RANGES.map((r) => ({ value: r, label: `${r} gün` }))}
         />
         <p className="num text-muted" data-testid="report-range">{dayLabel(from)} – {dayLabel(to)}</p>
         {can('exports.read') && (
@@ -100,8 +100,8 @@ export default function ReportsPage() {
           <XAxis dataKey="date" {...chartAxis} minTickGap={24} tickFormatter={(d: string) => formatDayMonth(`${d}T12:00:00Z`)} />
           <YAxis width={52} {...chartAxis} tickFormatter={(v: number) => compact(v)} />
           <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltip format={formatMoney} labelFormat={(d) => dayLabel(String(d))} />} />
-          <Bar dataKey="total" name="Bu dönem" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={28} />
-          <Line dataKey="previous" name="Önceki dönem" stroke={CHART_CONTEXT} strokeWidth={2} dot={false} />
+          <Bar isAnimationActive={false} dataKey="total" name="Bu dönem" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={28} />
+          <Line isAnimationActive={false} dataKey="previous" name="Önceki dönem" stroke={CHART_CONTEXT} strokeWidth={2} dot={false} />
         </ComposedChart>
       </ChartFrame>
 
@@ -120,7 +120,7 @@ export default function ReportsPage() {
           <XAxis type="number" {...chartAxis} tickFormatter={(v: number) => compact(v)} />
           <YAxis type="category" dataKey="name" width={96} {...chartAxis} />
           <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltip format={formatMoney} />} />
-          <Bar dataKey="total" name="Ciro" fill={CHART_COLORS[0]} radius={[0, 4, 4, 0]} maxBarSize={24} />
+          <Bar isAnimationActive={false} dataKey="total" name="Ciro" fill={CHART_COLORS[0]} radius={[0, 4, 4, 0]} maxBarSize={24} />
         </BarChart>
       </ChartFrame>
 

@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, isNull, lt, notInArray, or } from 'drizzle-orm'
 import { can, type Permission, type Role } from '@sofra/shared';
 import { auditLogs } from '../../db/schema';
 import { withTenant } from '../../db/withTenant';
-import { decodeCursor, paginate } from '../../lib/pagination';
+import { decodeKeyset, paginate } from '../../lib/pagination';
 import { iso } from '../../lib/serialize';
 import type { AuthContext, TenantContext } from '../../types';
 
@@ -21,8 +21,7 @@ export const visibleEntities = (role: Role): string[] =>
   VISIBLE.filter(([p]) => can(role, p)).flatMap(([, types]) => types);
 
 export async function activity(tenant: TenantContext, auth: AuthContext, query: { limit: number; cursor?: string }) {
-  const after = decodeCursor(query.cursor, 2);
-  const at = after ? new Date(String(after[0])) : null;
+  const after = decodeKeyset(query.cursor);
   // Fatura/abonelik kayıtları yalnızca billing.read; diğer roller izinli varlık türleriyle sınırlı.
   const scope = can(auth.role, 'billing.read')
     ? undefined
@@ -36,7 +35,7 @@ export async function activity(tenant: TenantContext, auth: AuthContext, query: 
       .where(
         and(
           scope,
-          at ? or(lt(auditLogs.createdAt, at), and(eq(auditLogs.createdAt, at), lt(auditLogs.id, String(after![1])))) : undefined,
+          after ? or(lt(auditLogs.createdAt, after.at), and(eq(auditLogs.createdAt, after.at), lt(auditLogs.id, after.id))) : undefined,
         ),
       )
       .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))

@@ -67,7 +67,7 @@ export function ProductPicker({ lines, onChange }: { lines: CartLine[]; onChange
           label="Kategori"
           value={category}
           onValueChange={setCategory}
-          options={[{ value: 'all', label: 'Tümü' }, ...(categories.data?.data ?? []).map((c) => ({ value: c.id, label: <span className="whitespace-nowrap">{c.name}</span> }))]}
+          options={[{ value: 'all', label: 'Tümü' }, ...(categories.data?.data ?? []).map((c) => ({ value: c.id, label: c.name }))]}
         />
       )}
       <ul aria-label="Ürünler" className="grid max-h-64 gap-2 overflow-y-auto sm:grid-cols-2">
@@ -103,7 +103,7 @@ export function ProductPicker({ lines, onChange }: { lines: CartLine[]; onChange
                   <IconButton label={`${l.name} için not`} onClick={() => setNoteFor(noteFor === l.productId ? null : l.productId)}>
                     <MessageSquarePlus className="size-4" />
                   </IconButton>
-                  <NumberStepper label={`${l.name} adedi`} value={l.qty} min={0} max={100} onChange={(qty) => patch(l.productId, { qty: Math.round(qty) })} />
+                  <NumberStepper label={`${l.name} adedi`} value={l.qty} min={0} max={100} onChange={(qty) => patch(l.productId, { qty })} />
                 </div>
                 {(noteFor === l.productId || l.note) && (
                   <Input aria-label={`${l.name} notu`} placeholder="Mutfağa not (ör. soğansız)" maxLength={500} value={l.note ?? ''} onChange={(e) => patch(l.productId, { note: e.target.value })} />

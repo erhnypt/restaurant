@@ -1,5 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, sql, type SQL } from 'drizzle-orm';
-import type { Ingredient, PurchaseOrder, StockMovement, Supplier } from '@sofra/shared';
+import { can, type Ingredient, type PurchaseOrder, type StockMovement, type Supplier } from '@sofra/shared';
 import {
   ingredients, purchaseOrderItems, purchaseOrders, stockMovements, suppliers,
 } from '../../db/schema';
@@ -18,7 +18,12 @@ export const toSupplier = (s: typeof suppliers.$inferSelect): Supplier => ({
   leadDays: s.leadDays,
 });
 
-export async function loadIngredients({ tx }: Ctx, where?: SQL): Promise<Ingredient[]> {
+/** Mutfak rolü stoğu görür ama alış maliyetlerini görmez. */
+const seesCost = ({ auth }: Ctx) => can(auth.role, 'inventory.write');
+
+export async function loadIngredients(ctx: Ctx, where?: SQL): Promise<Ingredient[]> {
+  const { tx } = ctx;
+  const costly = seesCost(ctx);
   const rows = await tx
     .select({ i: ingredients, supplierName: suppliers.name })
     .from(ingredients)
@@ -47,17 +52,18 @@ export async function loadIngredients({ tx }: Ctx, where?: SQL): Promise<Ingredi
       unit: i.unit,
       onHand: i.onHand,
       parLevel: i.parLevel,
-      unitCost: i.unitCost,
       supplierId: i.supplierId,
       supplierName,
       isActive: i.isActive,
-      value: Math.round(i.onHand * i.unitCost),
+      ...(costly ? { unitCost: i.unitCost, value: Math.round(i.onHand * i.unitCost) } : {}),
       daysLeft: daily > 0 ? Math.max(0, Math.round((i.onHand / daily) * 10) / 10) : null,
     };
   });
 }
 
-export async function loadMovements({ tx }: Ctx, where: SQL | undefined, limit: number) {
+export async function loadMovements(ctx: Ctx, where: SQL | undefined, limit: number) {
+  const { tx } = ctx;
+  const costly = seesCost(ctx);
   const rows = await tx
     .select({ m: stockMovements, name: ingredients.name, unit: ingredients.unit })
     .from(stockMovements)
@@ -72,7 +78,7 @@ export async function loadMovements({ tx }: Ctx, where: SQL | undefined, limit: 
     unit,
     type: m.type,
     qtyDelta: round3(m.qtyDelta),
-    unitCost: m.unitCost,
+    ...(costly ? { unitCost: m.unitCost } : {}),
     orderId: m.orderId,
     purchaseOrderId: m.purchaseOrderId,
     // Kalem iadesi izi iç kullanım içindir.
@@ -82,7 +88,9 @@ export async function loadMovements({ tx }: Ctx, where: SQL | undefined, limit: 
   }));
 }
 
-export async function loadPurchaseOrders({ tx }: Ctx, where?: SQL): Promise<PurchaseOrder[]> {
+export async function loadPurchaseOrders(ctx: Ctx, where?: SQL): Promise<PurchaseOrder[]> {
+  const { tx } = ctx;
+  const costly = seesCost(ctx);
   const rows = await tx
     .select({ po: purchaseOrders, supplierName: suppliers.name })
     .from(purchaseOrders)
@@ -105,7 +113,7 @@ export async function loadPurchaseOrders({ tx }: Ctx, where?: SQL): Promise<Purc
     status: po.status,
     expectedAt: iso(po.expectedAt),
     receivedAt: iso(po.receivedAt),
-    total: po.total,
+    ...(costly ? { total: po.total } : {}),
     createdAt: iso(po.createdAt),
     items: items
       .filter((x) => x.item.purchaseOrderId === po.id)
@@ -114,7 +122,7 @@ export async function loadPurchaseOrders({ tx }: Ctx, where?: SQL): Promise<Purc
         name: x.name,
         unit: x.unit,
         qty: x.item.qty,
-        unitCost: x.item.unitCost,
+        ...(costly ? { unitCost: x.item.unitCost } : {}),
       })),
   }));
 }

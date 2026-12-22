@@ -11,11 +11,12 @@ Sözleşme: `docs/02-mimari-plan.md` (bölüm 0-6). Envanter: `docs/01-tarama-ra
     npm run dev           # API :3000, web :5173  →  http://{slug}.localhost:5173
     npm run typecheck && npm run lint && npm test && npm run build
     npm run openapi       # docs/openapi.json; değişiklik commit'lenir
-    npm run test:e2e -- <paket>   # portlar: API_PORT / WEB_PORT
+    npm run test:e2e -- <paket>   # kendi API'si 3100, web'i 5273 (API_PORT / WEB_PORT ile değişir); dev açıkken de koşar
+    npm run android:contract      # çalışan API'ye Android sözleşme denemesi (scripts/android-contract.mjs)
 
 `0001_init.sql` değiştiyse yerel DB'yi yeniden kurun (`drop database sofra`, sonra `db:setup && db:migrate`).
 
-Paket portları: P2 3002, P3 3003, P4 3004/5174, P5 3005/5175, P6 3006/5176.
+`SIGNUP_LIMIT_PER_HOUR` yalnızca geliştirme/test içindir; üretimde her zaman 5.
 
 ## Kurallar
 
@@ -84,6 +85,9 @@ export default async function routes(app: App): Promise<void> {
 
 ### Kesinleşen kurallar
 
+- Alış maliyeti (`unitCost`, `value`, `total`) stok yanıtlarında yalnızca `inventory.write` iznine döner; şemada isteğe bağlıdır.
+- Keyset imlecini `decodeKeyset` (`lib/pagination`) ile çözün; bozuk imleç `null` döner → `VALIDATION_ERROR`.
+- Gecikme yalnızca `new`/`preparing` fişler için sayılır; `ready` fiş gecikmiş değildir.
 - Tedarikçi yolu `/inventory/suppliers`; satın alma `/purchase-orders`.
 - `Idempotency-Key` ayrıca `POST /orders/:id/items` için zorunlu.
 - `POST /orders/:id/status` rota izni `orders.advance`; `to: 'cancelled'` ayrıca `orders.void` ister.

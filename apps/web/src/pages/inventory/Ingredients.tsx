@@ -10,10 +10,9 @@ import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
 import {
   Button, Card, CHART_COLORS, chartAxis, chartGrid, ChartFrame, ChartTooltip, Checkbox, Chip, ConfirmDialog, Dialog, Drawer,
-  EmptyState, Field, FormError, IconButton, Input, MoneyInput, SegmentedControl, Select, StatTile, Table,
+  EmptyState, Field, FormError, IconButton, Input, MoneyInput, QtyInput, SegmentedControl, Select, StatTile, Table,
 } from '../../ui';
 import { UNITS } from './labels';
-import { QtyInput } from './QtyInput';
 
 const qty = (n: number, unit: string) => `${formatNumber(n)} ${unit}`;
 
@@ -22,7 +21,7 @@ function MovementDialog({ item, onClose }: { item: Ingredient; onClose: () => vo
   const { canWrite } = useSession();
   const [type, setType] = useState<'count' | 'waste' | 'purchase'>('count');
   const [amount, setAmount] = useState<number | null>(Math.max(item.onHand, 0));
-  const [unitCost, setUnitCost] = useState<number | null>(item.unitCost);
+  const [unitCost, setUnitCost] = useState<number | null>(item.unitCost ?? null);
   const [note, setNote] = useState('');
   const save = useApiMutation({
     idempotent: true,
@@ -160,7 +159,7 @@ function IngredientDrawer({ item, suppliers, onClose }: { item: Ingredient | nul
 }
 
 export function Ingredients({ ingredients, suppliers }: { ingredients: Ingredient[]; suppliers: Supplier[] }) {
-  const { canWrite } = useSession();
+  const { can, canWrite } = useSession();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [belowOnly, setBelowOnly] = useState(false);
@@ -176,8 +175,10 @@ export function Ingredients({ ingredients, suppliers }: { ingredients: Ingredien
     (i) => (!category || i.category === category) && (!belowOnly || i.onHand < i.parLevel) && (!term || i.name.toLocaleLowerCase('tr-TR').includes(term)),
   );
   const byCategory = categories
-    .map((c) => ({ category: c, value: active.filter((i) => i.category === c).reduce((sum, i) => sum + Math.max(i.value, 0), 0) }))
+    .map((c) => ({ category: c, value: active.filter((i) => i.category === c).reduce((sum, i) => sum + Math.max(i.value ?? 0, 0), 0) }))
     .sort((a, b) => b.value - a.value);
+  // Maliyetler yalnızca inventory.write izni olana döner (mutfak görmez).
+  const costly = can('inventory.write');
   const addButton = canWrite('inventory.write') && (
     <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Yeni malzeme</Button>
   );
@@ -189,7 +190,7 @@ export function Ingredients({ ingredients, suppliers }: { ingredients: Ingredien
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-3">
-            <StatTile label="Stok değeri" value={formatMoney(byCategory.reduce((s, c) => s + c.value, 0))} icon={Package} />
+            {costly && <StatTile label="Stok değeri" value={formatMoney(byCategory.reduce((s, c) => s + c.value, 0))} icon={Package} />}
             <StatTile label="Par altında" value={below.length} hint="Sipariş verilmesi gerekenler" icon={TriangleAlert} />
             <StatTile label="Malzeme" value={active.length} hint={`${categories.length} kategori`} icon={ClipboardCheck} />
           </div>
@@ -226,8 +227,12 @@ export function Ingredients({ ingredients, suppliers }: { ingredients: Ingredien
                   { header: 'Eldeki', align: 'right', cell: (i) => <span data-testid={`onhand-${i.name}`}>{qty(i.onHand, i.unit)}</span> },
                   { header: 'Par', align: 'right', cell: (i) => qty(i.parLevel, i.unit) },
                   { header: 'Kalan gün', align: 'right', cell: (i) => (i.daysLeft === null ? '—' : formatNumber(Math.max(0, Math.round(i.daysLeft)))) },
-                  { header: 'Birim maliyet', align: 'right', cell: (i) => formatMoney(i.unitCost) },
-                  { header: 'Değer', align: 'right', cell: (i) => formatMoney(i.value) },
+                  ...(costly
+                    ? [
+                        { header: 'Birim maliyet', align: 'right' as const, cell: (i: Ingredient) => formatMoney(i.unitCost ?? 0) },
+                        { header: 'Değer', align: 'right' as const, cell: (i: Ingredient) => formatMoney(i.value ?? 0) },
+                      ]
+                    : []),
                   {
                     header: 'İşlem',
                     align: 'right',
@@ -244,7 +249,7 @@ export function Ingredients({ ingredients, suppliers }: { ingredients: Ingredien
               <EmptyState icon={Search} title="Eşleşen malzeme yok" />
             )}
           </Card>
-          <ChartFrame
+          {costly && <ChartFrame
             title="Kategoriye göre stok değeri"
             unit="₺"
             height={Math.max(160, byCategory.length * 36 + 40)}
@@ -257,9 +262,9 @@ export function Ingredients({ ingredients, suppliers }: { ingredients: Ingredien
               <XAxis type="number" {...chartAxis} tickFormatter={(v: number) => formatNumber(v / 100)} />
               <YAxis type="category" dataKey="category" width={96} {...chartAxis} />
               <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltip format={formatMoney} />} />
-              <Bar dataKey="value" name="Stok değeri" fill={CHART_COLORS[0]} radius={[0, 4, 4, 0]} maxBarSize={20} />
+              <Bar isAnimationActive={false} dataKey="value" name="Stok değeri" fill={CHART_COLORS[0]} radius={[0, 4, 4, 0]} maxBarSize={20} />
             </BarChart>
-          </ChartFrame>
+          </ChartFrame>}
         </>
       )}
       {editing && <IngredientDrawer item={editing === 'new' ? null : editing} suppliers={suppliers} onClose={() => setEditing(null)} />}

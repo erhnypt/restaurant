@@ -1,7 +1,6 @@
 /**
  * P4: kayıt → giriş → çıkış, rol gezinmesi, abonelik bandı/askı, admin ödeme işaretleme.
  * Kendi işletmesini ve platform yöneticisini kurar; seed gerekmez. `psql` gerekir (zamanı ileri almak için).
- * Not: kayıt ucu IP başına 5/saat sınırlıdır; aynı API süreci yeniden kullanılırsa 429 alınabilir.
  */
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';

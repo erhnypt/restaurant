@@ -28,7 +28,7 @@ export function Engineering({ categories, onOpen }: { categories: Map<string, st
   if (!rows.length) return <EmptyState icon={Star} title="Henüz ürün yok" />;
   return (
     <div className="space-y-4">
-      <SegmentedControl label="Dönem" value={days} onValueChange={setDays} options={['30', '90'].map((d) => ({ value: d, label: <span className="whitespace-nowrap">{d} gün</span> }))} />
+      <SegmentedControl label="Dönem" value={days} onValueChange={setDays} options={['30', '90'].map((d) => ({ value: d, label: `${d} gün` }))} />
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Object.entries(CLASSES).map(([key, c]) => (
           <li key={key} className="rounded-card border border-line bg-surface p-4">

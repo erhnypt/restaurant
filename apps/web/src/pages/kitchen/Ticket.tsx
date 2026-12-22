@@ -20,7 +20,8 @@ export const ticketPlace = (o: Order) =>
 
 /** Açık fişte geçen süre; servis edilende toplam hazırlık süresi. */
 export function TicketTime({ order, targetMin }: { order: Order; targetMin: number }) {
-  if (order.status !== 'served') return <Timer since={order.createdAt} targetMin={targetMin} />;
+  // Gecikme mutfağın süresidir (API özetiyle aynı tanım); hazır fiş gecikmiş sayılmaz.
+  if (order.status !== 'served') return <Timer since={order.createdAt} targetMin={order.status === 'ready' ? undefined : targetMin} />;
   const min = Math.max(0, Math.round((Date.parse(order.servedAt ?? order.createdAt) - Date.parse(order.createdAt)) / 60_000));
   return <span className="num text-13 text-muted">{min} dk’da servis</span>;
 }

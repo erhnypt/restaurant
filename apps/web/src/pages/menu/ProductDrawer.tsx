@@ -9,8 +9,7 @@ import { formatMoney, formatNumber } from '../../lib/format';
 import { errorMessage } from '../../lib/queryClient';
 import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
-import { Button, Chip, ConfirmDialog, Drawer, ErrorState, Field, FormError, IconButton, Input, MoneyInput, NumberStepper, PageSkeleton, Select, Switch, Textarea } from '../../ui';
-import { QtyInput } from '../inventory/QtyInput';
+import { Button, Chip, ConfirmDialog, Drawer, ErrorState, Field, FormError, IconButton, Input, MoneyInput, NumberStepper, PageSkeleton, QtyInput, Select, Switch, Textarea } from '../../ui';
 import { percent, STATION_LABELS } from './labels';
 
 interface Line { key: number; ingredientId: string; qty: number | null }
@@ -192,7 +191,7 @@ function ProductEditor({ product, categories, onClose, onCreated }: Props & { pr
         </div>
         <div className="flex flex-col gap-1">
           <span className="text-13 font-semibold">Hazırlık süresi (dk)</span>
-          <NumberStepper label="Hazırlık süresi" value={prep} onChange={(v) => setPrep(Math.round(v))} min={0} max={600} />
+          <NumberStepper label="Hazırlık süresi" value={prep} onChange={(v) => setPrep(v)} min={0} max={600} />
         </div>
         <Field label="Etiketler" optional hint="Virgülle ayırın, ör. vegan, acılı"><Input value={tags} onChange={(e) => setTags(e.target.value)} /></Field>
         <Field label="Açıklama" optional><Textarea value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} /></Field>

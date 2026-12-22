@@ -6,7 +6,7 @@ import { billingPayments, invoices, subscriptions, tenants } from '../../db/sche
 import { withPlatform, type Tx } from '../../db/withPlatform';
 import { AppError, found } from '../../lib/errors';
 import { notify } from '../../lib/notify';
-import { decodeCursor, paginate } from '../../lib/pagination';
+import { decodeKeyset, paginate } from '../../lib/pagination';
 import { invalidateTenantCache } from '../../plugins/tenant';
 import type { PlatformAdminContext } from '../../types';
 import { toInvoice } from '../subscription/serialize';
@@ -31,15 +31,14 @@ const toPlatformInvoice = (r: InvoiceRow) => ({
 });
 
 export async function listInvoices(query: z.output<typeof platformInvoiceListQuery>) {
-  const after = decodeCursor(query.cursor, 2);
-  const at = after ? new Date(String(after[0])) : null;
+  const after = decodeKeyset(query.cursor);
   const rows = await withPlatform((tx) =>
     selectInvoices(tx)
       .where(
         and(
           query.status ? eq(invoices.status, query.status) : undefined,
           query.tenantId ? eq(invoices.tenantId, query.tenantId) : undefined,
-          at ? or(lt(invoices.createdAt, at), and(eq(invoices.createdAt, at), lt(invoices.id, String(after![1])))) : undefined,
+          after ? or(lt(invoices.createdAt, after.at), and(eq(invoices.createdAt, after.at), lt(invoices.id, after.id))) : undefined,
         ),
       )
       .orderBy(desc(invoices.createdAt), desc(invoices.id))

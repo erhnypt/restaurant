@@ -13,11 +13,12 @@ export const ingredientSchema = z
     /** Eksiye düşebilir. */
     onHand: z.number(),
     parLevel: z.number(),
-    unitCost: zMoney,
+    /** Maliyet alanları (`unitCost`, `value`, `total`) yalnızca inventory.write izni olana döner. */
+    unitCost: zMoney.optional(),
     supplierId: zId.nullable(),
     supplierName: z.string().nullable(),
     isActive: z.boolean(),
-    value: z.int(),
+    value: z.int().optional(),
     /** Son 14 günlük tüketime göre; tüketim yoksa null. */
     daysLeft: z.number().nullable(),
   })
@@ -81,7 +82,7 @@ export const stockMovementSchema = z
     unit: unitSchema,
     type: movementTypeSchema,
     qtyDelta: z.number(),
-    unitCost: zMoney,
+    unitCost: zMoney.optional(),
     orderId: zId.nullable(),
     purchaseOrderId: zId.nullable(),
     note: z.string().nullable(),
@@ -110,7 +111,7 @@ export const purchaseOrderItemSchema = z.object({
   name: z.string(),
   unit: unitSchema,
   qty: z.number(),
-  unitCost: zMoney,
+  unitCost: zMoney.optional(),
 });
 export const purchaseOrderSchema = z
   .object({
@@ -121,7 +122,7 @@ export const purchaseOrderSchema = z
     status: purchaseStatusSchema,
     expectedAt: zDateTime.nullable(),
     receivedAt: zDateTime.nullable(),
-    total: zMoney,
+    total: zMoney.optional(),
     createdAt: zDateTime,
     items: z.array(purchaseOrderItemSchema),
   })

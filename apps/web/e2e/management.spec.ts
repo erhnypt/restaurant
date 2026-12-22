@@ -1,7 +1,6 @@
 /**
  * P6: menü + reçete, tükendi, sayım, satın alma → teslim al, vardiya çakışması, raporlar + CSV, yükseltme ekranları.
  * Kendi işletmesini kaydeder; seed yalnızca plan tanımları için gerekir (migration yeterli). `psql` gerekir (plan değiştirmek için).
- * Not: kayıt ucu IP başına 5/saat sınırlıdır.
  */
 import { execFileSync } from 'node:child_process';
 import { expect, test, type Page } from '@playwright/test';

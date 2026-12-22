@@ -253,7 +253,7 @@ function Payments({ check }: { check: Check }) {
             className="flex"
             value={method}
             onValueChange={(v) => setMethod(v as PaymentMethod)}
-            options={Object.entries(PAYMENT_LABELS).map(([v, label]) => ({ value: v, label: <span className="whitespace-nowrap">{label}</span> }))}
+            options={Object.entries(PAYMENT_LABELS).map(([v, label]) => ({ value: v, label }))}
           />
           <div className="flex items-end gap-2">
             <Field label="Tutar" className="flex-1" error={value > remaining ? 'Kalan tutarı aşıyor.' : undefined}>

@@ -16,12 +16,12 @@ export const CardTitle = ({ children, action, className }: { children: ReactNode
 
 export function StatTile({ label, value, hint, icon: Icon }: { label: string; value: ReactNode; hint?: ReactNode; icon?: LucideIcon }) {
   return (
-    <div className="min-w-0 rounded-card border border-line bg-surface p-4">
+    <div className="@container min-w-0 rounded-card border border-line bg-surface p-4">
       <div className="flex items-center justify-between gap-2 text-13 font-semibold text-muted">
         {label}
         {Icon && <Icon aria-hidden className="size-4 shrink-0" />}
       </div>
-      <div className="num mt-2 truncate font-display text-2xl font-bold">{value}</div>
+      <div className="num mt-2 font-display text-[clamp(1rem,11.5cqi,1.75rem)] leading-tight font-bold [overflow-wrap:anywhere]">{value}</div>
       {hint && <div className="mt-1 text-13 text-muted">{hint}</div>}
     </div>
   );

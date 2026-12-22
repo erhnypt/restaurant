@@ -9,7 +9,7 @@ import { billingPayments, invoices, plans, refreshTokens, subscriptions, tenants
 import { withPlatform, type Tx } from '../../db/withPlatform';
 import { AppError, found } from '../../lib/errors';
 import { notify } from '../../lib/notify';
-import { decodeCursor, encodeCursor } from '../../lib/pagination';
+import { decodeKeyset, encodeCursor } from '../../lib/pagination';
 import { createPasswordResetToken } from '../../lib/passwordReset';
 import { iso } from '../../lib/serialize';
 import { subscriptionSummary } from '../../lib/subscriptionSummary';
@@ -51,9 +51,10 @@ export async function list(query: z.output<typeof platformTenantListQuery>) {
   const now = new Date();
   let data = rows.map((r) => toTenant(r, now));
   if (query.status) data = data.filter((t) => t.status === query.status);
-  const after = decodeCursor(query.cursor, 2);
+  const after = decodeKeyset(query.cursor);
   if (after) {
-    const [at, id] = after.map(String) as [string, string];
+    const { id } = after;
+    const at = after.at.toISOString();
     data = data.filter((t) => t.createdAt < at || (t.createdAt === at && t.id < id));
   }
   if (data.length <= query.limit) return { data };

@@ -5,16 +5,18 @@
 import { pathToFileURL } from 'node:url';
 import { eq, inArray, sql } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
+import pg from 'pg';
 import { v7 as uuidv7 } from 'uuid';
 import {
   addDays, addVat, anchorDayOf, businessDate, businessDayRange, computeCheckTotals, type Channel, type OrderStatus,
   type MovementType, type PaymentMethod, type Station,
 } from '@sofra/shared';
-import { loadConfig, loadEnvFile } from '../config';
+import { loadConfig, loadEnvFile, ownerDatabaseUrl } from '../config';
 import * as s from '../db/schema';
 import { closePools, initPools } from '../db/pools';
 import { withPlatform, type Tx } from '../db/withPlatform';
 import { withTenant } from '../db/withTenant';
+import { notify } from '../lib/notify';
 import { hashPassword } from '../lib/password';
 import { invalidateTenantCache } from '../plugins/tenant';
 import {
@@ -525,7 +527,7 @@ async function seedDemo(tenantId: string, userIds: Record<string, string>, now: 
       entry(190, 'manager', 'menu.sold_out', 'product', { name: soldOut }),
       entry(95, 'cashier', 'check.discounted', 'check', { reason: 'İkram' }),
       entry(52, 'waiter', 'check.moved', 'check', {}),
-      entry(30, 'manager', 'inventory.counted', 'ingredient', { name: 'Roka' }),
+      entry(30, 'manager', 'inventory.count', 'ingredient', { name: 'Roka' }),
     ]);
   });
 }
@@ -582,7 +584,11 @@ async function createTenant(opts: {
 /** Havuzlar açık olmalı (`initPools`). */
 export async function seed(now = new Date()): Promise<void> {
   if (process.env.NODE_ENV === 'production') throw new Error('Seed üretimde çalıştırılamaz.');
-  await withPlatform((tx) => tx.delete(s.tenants).where(inArray(s.tenants.slug, ['demo', 'ikinci'])));
+  await withPlatform(async (tx) => {
+    const old = await tx.delete(s.tenants).where(inArray(s.tenants.slug, ['demo', 'ikinci'])).returning({ id: s.tenants.id });
+    // Çalışan API eski kiracı kimliğini önbellekte tutmasın (yoksa 30 sn giriş yapılamaz).
+    for (const { id } of old) await notify(tx, id, 'settings');
+  });
   invalidateTenantCache();
   await createAdmin();
 
@@ -652,6 +658,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const started = Date.now();
   await seed();
   await closePools();
+  // Toplu yüklemeden sonra planlayıcı istatistikleri eskidir; autovacuum'a kadar özet sorgusu ~10 sn sürerdi.
+  const owner = new pg.Client({ connectionString: ownerDatabaseUrl() });
+  await owner.connect();
+  await owner.query('analyze');
+  await owner.end();
   console.log(`Demo verisi hazır (${((Date.now() - started) / 1000).toFixed(1)} sn).`);
   console.log(`  İşletme : demo  (${USERS.map((u) => u.email).join(', ')})`);
   console.log('  İşletme : ikinci  (sahip@ikinci.test, garson@ikinci.test)');

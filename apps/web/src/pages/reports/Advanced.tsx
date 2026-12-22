@@ -135,8 +135,8 @@ function PrimeCost({ from, to }: { from: string; to: string }) {
           <XAxis dataKey="date" {...chartAxis} minTickGap={24} tickFormatter={(d: string) => formatDayMonth(`${d}T12:00:00Z`)} />
           <YAxis width={52} {...chartAxis} tickFormatter={(v: number) => compactFormat.format(v / 100)} />
           <ChartHover cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltip format={formatMoney} labelFormat={(d) => dayLabel(String(d))} />} />
-          <Bar dataKey="foodCost" name="Gıda" stackId="cost" fill={CHART_COLORS[0]} stroke="var(--surface)" maxBarSize={28} />
-          <Bar dataKey="laborCost" name="İşçilik" stackId="cost" fill={CHART_COLORS[1]} stroke="var(--surface)" radius={[4, 4, 0, 0]} maxBarSize={28} />
+          <Bar isAnimationActive={false} dataKey="foodCost" name="Gıda" stackId="cost" fill={CHART_COLORS[0]} stroke="var(--surface)" maxBarSize={28} />
+          <Bar isAnimationActive={false} dataKey="laborCost" name="İşçilik" stackId="cost" fill={CHART_COLORS[1]} stroke="var(--surface)" radius={[4, 4, 0, 0]} maxBarSize={28} />
         </BarChart>
       </ChartFrame>
     </div>

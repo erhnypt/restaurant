@@ -44,6 +44,30 @@ describe('stok, menü, plan sınırı', () => {
     expect(await onHand(w, ingredient.id)).toBe(9);
   });
 
+  it('mutfak alış maliyetlerini hiçbir stok ucunda görmez', async () => {
+    const { ingredient } = await makeProduct(w);
+    const supplier = await ok(w, 'POST', '/inventory/suppliers', { name: 'Toptancı' });
+    await ok(w, 'POST', '/purchase-orders', { supplierId: supplier.id, items: [{ ingredientId: ingredient.id, qty: 2, unitCost: 4321 }] });
+    const counted = await ok(w, 'POST', '/inventory/movements', { ingredientId: ingredient.id, type: 'count', qty: 3 }, w.kitchen);
+    for (const body of [
+      counted,
+      await ok(w, 'GET', '/inventory/ingredients', undefined, w.kitchen),
+      await ok(w, 'GET', '/inventory/movements', undefined, w.kitchen),
+      await ok(w, 'GET', '/purchase-orders', undefined, w.kitchen),
+    ]) {
+      expect(JSON.stringify(body)).not.toMatch(/"(unitCost|value|total)"/);
+    }
+    expect(JSON.stringify(await ok(w, 'GET', '/purchase-orders'))).toContain('"unitCost":4321');
+  });
+
+  it('bozuk imleç 500 değil doğrulama hatası', async () => {
+    const cursor = Buffer.from(JSON.stringify(['dün', 'x'])).toString('base64url');
+    for (const url of ['/activity', '/subscription/invoices', '/checks', '/inventory/movements']) {
+      const res = await call(w, w.owner, 'GET', `${url}?cursor=${cursor}`);
+      expect(res.body.error.code, url).toBe('VALIDATION_ERROR');
+    }
+  });
+
   it('maliyet yalnızca menu.write; satılmış ürün pasifleşir; mühendislik', async () => {
     const { product, category } = await makeProduct(w);
     const detail = await ok(w, 'GET', `/menu/products/${product.id}`);

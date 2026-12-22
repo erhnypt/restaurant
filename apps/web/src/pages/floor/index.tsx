@@ -69,7 +69,7 @@ export default function FloorPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <SegmentedControl label="Bölüm" value={section!.id} onValueChange={setSectionId} options={sections.map((s) => ({ value: s.id, label: <span className="whitespace-nowrap">{s.name}</span> }))} />
+        <SegmentedControl label="Bölüm" value={section!.id} onValueChange={setSectionId} options={sections.map((s) => ({ value: s.id, label: s.name }))} />
         <div className="flex flex-wrap gap-2">
           {editing && (
             <>

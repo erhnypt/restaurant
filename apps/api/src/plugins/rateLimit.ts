@@ -6,7 +6,7 @@ import type { App } from '../types';
  * Rota `config.rateLimit` değerleri. preHandler'da çalışır ki gövde okunabilsin.
  *   config: { public: true, tenant: false, rateLimit: signupRateLimit }
  */
-const limit = (max: number, timeWindow: string, keyGenerator: (req: FastifyRequest) => string) => ({
+const limit = (max: number | ((req: FastifyRequest) => number), timeWindow: string, keyGenerator: (req: FastifyRequest) => string) => ({
   max,
   timeWindow,
   hook: 'preHandler' as const,
@@ -28,6 +28,6 @@ export function loginIpLimit(app: App) {
     if (!result.isAllowed && result.isExceeded) throw new AppError('RATE_LIMITED');
   };
 }
-/** IP başına 5/saat. */
-export const signupRateLimit = limit(5, '1 hour', (req) => `signup:${req.ip}`);
+/** IP başına 5/saat (üretimde sabit; bkz. config SIGNUP_LIMIT_PER_HOUR). */
+export const signupRateLimit = limit((req) => req.server.config.SIGNUP_LIMIT_PER_HOUR, '1 hour', (req) => `signup:${req.ip}`);
 export const passwordRateLimit = limit(10, '1 minute', (req) => `password:${req.ip}:${req.auth?.userId ?? ''}`);

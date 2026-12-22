@@ -140,7 +140,7 @@ export default function MenuPage() {
               label="Kategori"
               value={category}
               onValueChange={setCategory}
-              options={[{ value: 'all', label: 'Tümü' }, ...cats.map((c) => ({ value: c.id, label: <span className="whitespace-nowrap">{c.name}</span> }))]}
+              options={[{ value: 'all', label: 'Tümü' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]}
             />
           </div>
           {list.length ? (

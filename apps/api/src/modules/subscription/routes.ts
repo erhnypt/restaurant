@@ -3,7 +3,7 @@ import { subscriptionInvoicesQuery, subscriptionInvoicesResponse, subscriptionRe
 import { paymentInfo } from '../../config';
 import { diningTables, invoices, users } from '../../db/schema';
 import { withTenant } from '../../db/withTenant';
-import { decodeCursor, paginate } from '../../lib/pagination';
+import { decodeKeyset, paginate } from '../../lib/pagination';
 import { subscriptionSummary } from '../../lib/subscriptionSummary';
 import { requireAuth, requireTenant, type App } from '../../types';
 import { toInvoice } from './serialize';
@@ -40,13 +40,12 @@ export default async function routes(app: App): Promise<void> {
   }, async (req) => {
     const tenant = requireTenant(req);
     const { limit, cursor } = req.query;
-    const after = decodeCursor(cursor, 2);
-    const at = after ? new Date(String(after[0])) : null;
+    const after = decodeKeyset(cursor);
     const rows = await withTenant(tenant.id, requireAuth(req).userId, (tx) =>
       tx
         .select()
         .from(invoices)
-        .where(at ? or(lt(invoices.createdAt, at), and(eq(invoices.createdAt, at), lt(invoices.id, String(after![1])))) : undefined)
+        .where(after ? or(lt(invoices.createdAt, after.at), and(eq(invoices.createdAt, after.at), lt(invoices.id, after.id))) : undefined)
         .orderBy(desc(invoices.createdAt), desc(invoices.id))
         .limit(limit + 1),
     );

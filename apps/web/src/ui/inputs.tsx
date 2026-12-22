@@ -6,19 +6,72 @@ import { cn } from '../lib/cn';
 import { IconButton } from './Button';
 import { controlStyles } from './Field';
 
+type QtyInputProps = Omit<ComponentProps<'input'>, 'value' | 'onChange'> & {
+  /** Boş/geçersiz girişte null. */
+  value: number | null;
+  onChange: (value: number | null) => void;
+};
+/** "0,25" → 0.25; en çok 3 ondalık (API sınırı). */
+function parseQty(text: string, decimals = 3): number | null {
+  const s = text.trim().replace(',', '.');
+  if (!/^\d{1,7}(\.\d*)?$/.test(s)) return null;
+  return (s.split('.')[1]?.length ?? 0) <= decimals && (decimals > 0 || !s.includes('.')) ? Number(s) : null;
+}
+const plainQty = (v: number | null) => (v === null ? '' : String(v).replace('.', ','));
+
+/** Ondalıklı miktar girişi; yazarken metin korunur ("0," silinmez). */
+export function QtyInput({ value, onChange, className, ...rest }: QtyInputProps) {
+  const [text, setText] = useState(() => plainQty(value));
+  const [last, setLast] = useState(value);
+  if (value !== last) {
+    setLast(value);
+    if (parseQty(text) !== value) setText(plainQty(value));
+  }
+  return (
+    <input
+      {...rest}
+      inputMode="decimal"
+      className={cn(controlStyles, 'num text-right', className)}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const next = parseQty(e.target.value);
+        setLast(next);
+        onChange(next);
+      }}
+    />
+  );
+}
+
 interface NumberStepperProps {
   value: number;
   onChange: (value: number) => void;
   min?: number;
   max?: number;
   step?: number;
+  /** İzin verilen ondalık basamak; varsayılan tam sayı. */
+  decimals?: 0 | 1 | 2 | 3;
   /** Erişilebilir ad, ör. "Kişi sayısı". */
   label: string;
   disabled?: boolean;
   id?: string;
 }
-export function NumberStepper({ value, onChange, min = 0, max = 999, step = 1, label, disabled, id }: NumberStepperProps) {
-  const set = (n: number) => onChange(Math.min(max, Math.max(min, Math.round(n * 1000) / 1000)));
+/**
+ * Yazılan metin odak çıkana kadar korunur: aralık içindeki her geçerli değer hemen bildirilir,
+ * aralık dışı veya yarım giriş odak çıkınca / Enter'da sınıra çekilir.
+ */
+export function NumberStepper({ value, onChange, min = 0, max = 999, step = 1, decimals = 0, label, disabled, id }: NumberStepperProps) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const set = (n: number) => {
+    setDraft(null);
+    onChange(Math.min(max, Math.max(min, Number(n.toFixed(decimals)))));
+  };
+  const commit = () => {
+    if (draft === null) return;
+    const n = parseQty(draft, decimals);
+    if (n === null) setDraft(null);
+    else set(n);
+  };
   return (
     <div className="inline-flex items-center gap-1">
       <IconButton variant="secondary" label={`${label} azalt`} disabled={disabled || value <= min} onClick={() => set(value - step)}>
@@ -27,14 +80,17 @@ export function NumberStepper({ value, onChange, min = 0, max = 999, step = 1, l
       <input
         id={id}
         aria-label={label}
-        inputMode="decimal"
+        inputMode={decimals ? 'decimal' : 'numeric'}
         disabled={disabled}
         className={cn(controlStyles, 'num w-16 px-1 text-center')}
-        value={String(value)}
+        value={draft ?? plainQty(value)}
         onChange={(e) => {
-          const n = Number(e.target.value.replace(',', '.'));
-          if (Number.isFinite(n)) set(n);
+          setDraft(e.target.value);
+          const n = parseQty(e.target.value, decimals);
+          if (n !== null && n >= min && n <= max) onChange(n);
         }}
+        onBlur={commit}
+        onKeyDown={(e) => e.key === 'Enter' && commit()}
       />
       <IconButton variant="secondary" label={`${label} artır`} disabled={disabled || value >= max} onClick={() => set(value + step)}>
         <Plus className="size-4" />

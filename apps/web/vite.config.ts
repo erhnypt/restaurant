@@ -6,6 +6,8 @@ const webPort = Number(process.env.WEB_PORT ?? 5173);
 const apiPort = Number(process.env.API_PORT ?? 3000);
 
 export default defineConfig({
+  // Vite 8 önbellek dizinini kilitler; port başına ayrı dizin aynı anda iki sunucuya (dev + e2e) izin verir.
+  cacheDir: `node_modules/.vite/${webPort}`,
   plugins: [react(), tailwindcss()],
   server: {
     port: webPort,

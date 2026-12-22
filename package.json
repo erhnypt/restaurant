@@ -19,7 +19,8 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w apps/web --",
     "build": "npm run build --workspaces --if-present",
-    "openapi": "npm run openapi -w apps/api"
+    "openapi": "npm run openapi -w apps/api",
+    "android:contract": "node scripts/android-contract.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

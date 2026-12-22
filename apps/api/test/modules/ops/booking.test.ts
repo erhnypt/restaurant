@@ -46,6 +46,19 @@ describe('rezervasyon, bekleme listesi, misafir', () => {
     expect(row!.status).toBe('completed');
   });
 
+  it('başka masaya oturtmada geç saatli çakışma force ile geçilir', async () => {
+    const [from, to] = [await makeTable(w), await makeTable(w)];
+    const r = await ok(w, 'POST', '/reservations', booking(from.id, at(0.5), { durationMin: 240 }));
+    const later = await ok(w, 'POST', '/reservations', booking(to.id, at(3)));
+    const seat = (body: object) => call(w, w.waiter, 'POST', `/reservations/${r.id}/seat`, { tableId: to.id, ...body });
+    const blocked = await seat({});
+    expect(blocked.status).toBe(409);
+    expect(blocked.body.error).toMatchObject({ code: 'TABLE_RESERVED_SOON', details: { reservationId: later.id } });
+    const seated = await seat({ force: true });
+    expect(seated.status).toBe(201);
+    expect(seated.body.tableId).toBe(to.id);
+  });
+
   it('bekleme listesinden oturtma; geçmişi olan masa pasifleşir, açık adisyonlu masa silinemez', async () => {
     const table = await makeTable(w);
     const entry = await ok(w, 'POST', '/waitlist', { guestName: 'Ece', partySize: 3, phone: '0532 111 22 33' }, w.waiter);

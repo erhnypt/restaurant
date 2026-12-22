@@ -8,9 +8,8 @@ import { formatDate, formatMoney, formatNumber } from '../../lib/format';
 import { errorMessage } from '../../lib/queryClient';
 import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
-import { Button, Chip, ConfirmDialog, Drawer, EmptyState, ErrorState, Field, FormError, IconButton, Input, MoneyInput, PageSkeleton, SegmentedControl, Select } from '../../ui';
+import { Button, Chip, ConfirmDialog, Drawer, EmptyState, ErrorState, Field, FormError, IconButton, Input, MoneyInput, PageSkeleton, QtyInput, SegmentedControl, Select } from '../../ui';
 import { PO_STATUS } from './labels';
-import { QtyInput } from './QtyInput';
 
 interface Line { key: number; ingredientId: string; qty: number | null; unitCost: number | null }
 type Mode = { kind: 'new' } | { kind: 'edit' | 'receive'; po: PurchaseOrder };
@@ -28,7 +27,7 @@ function OrderDrawer({ mode, ingredients, suppliers, onClose }: { mode: Mode; in
   const [supplierId, setSupplierId] = useState(po?.supplierId ?? '');
   const [expected, setExpected] = useState(() => isoToDay(po?.expectedAt ?? null));
   const [lines, setLines] = useState<Line[]>(
-    () => po?.items.map((i, k) => ({ key: k, ingredientId: i.ingredientId, qty: i.qty, unitCost: i.unitCost })) ?? [{ key: 0, ingredientId: '', qty: null, unitCost: null }],
+    () => po?.items.map((i, k) => ({ key: k, ingredientId: i.ingredientId, qty: i.qty, unitCost: i.unitCost ?? null })) ?? [{ key: 0, ingredientId: '', qty: null, unitCost: null }],
   );
   const byId = new Map(ingredients.map((i) => [i.id, i]));
   const createdId = useRef<string | null>(null);
@@ -66,7 +65,7 @@ function OrderDrawer({ mode, ingredients, suppliers, onClose }: { mode: Mode; in
   const addLow = () =>
     setLines((ls) => [
       ...ls.filter((l) => l.ingredientId),
-      ...low.map((i) => ({ key: nextKey.current++, ingredientId: i.id, qty: Math.ceil((i.parLevel - i.onHand) * 1000) / 1000, unitCost: i.unitCost })),
+      ...low.map((i) => ({ key: nextKey.current++, ingredientId: i.id, qty: Math.ceil((i.parLevel - i.onHand) * 1000) / 1000, unitCost: i.unitCost ?? null })),
     ]);
 
   return (
@@ -156,7 +155,7 @@ export function PurchaseOrders({ ingredients, suppliers }: { ingredients: Ingred
           label="Durum"
           value={status}
           onValueChange={setStatus}
-          options={[{ value: 'all', label: 'Tümü' }, ...Object.entries(PO_STATUS).map(([value, s]) => ({ value, label: <span className="whitespace-nowrap">{s.label}</span> }))]}
+          options={[{ value: 'all', label: 'Tümü' }, ...Object.entries(PO_STATUS).map(([value, s]) => ({ value, label: s.label }))]}
         />
         {writable && <Button variant="primary" icon={<Plus className="size-4" />} disabled={!ready} onClick={() => setMode({ kind: 'new' })}>Yeni satın alma</Button>}
       </div>
@@ -184,7 +183,7 @@ export function PurchaseOrders({ ingredients, suppliers }: { ingredients: Ingred
                 {po.items.length > 4 && <li>+{po.items.length - 4} kalem daha</li>}
               </ul>
               <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <span className="num mr-auto font-bold">{formatMoney(po.total)}</span>
+                <span className="num mr-auto font-bold">{po.total !== undefined && formatMoney(po.total)}</span>
                 {writable && (po.status === 'draft' || po.status === 'ordered') && (
                   <>
                     <Button variant="ghost" onClick={() => setCancelling(po)}>İptal et</Button>

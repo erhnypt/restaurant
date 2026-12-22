@@ -67,7 +67,7 @@ export const search = (tenant: TenantContext, auth: AuthContext, q: string): Pro
           type: 'check',
           id: r.id,
           title: r.name ? `Adisyon ${r.number} · ${r.name}` : `Adisyon ${r.number}`,
-          subtitle: `${r.day} · ${formatTRY(r.total)}`,
+          subtitle: `${r.day.split('-').reverse().join('.')} · ${formatTRY(r.total)}`,
         });
       }
     }

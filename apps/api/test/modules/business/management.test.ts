@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { loadConfig } from '../../../src/config';
 import type { App } from '../../../src/types';
 import {
   createTestApp, createTestTenant, ensurePools, injectAs, loginAs, ownerQuery, type Session,
@@ -51,6 +52,24 @@ describe('kayıt', () => {
     expect((await app.inject({ url: '/api/v1/public/plans', headers: { host } })).json().data).toHaveLength(3);
     const tenant = await app.inject({ url: '/api/v1/public/tenants/ornek-lokanta', headers: { host: 'api.localhost' } });
     expect(tenant.json()).toEqual({ slug: 'ornek-lokanta', name: 'Örnek Lokanta' });
+  });
+});
+
+describe('kayıt hız sınırı', () => {
+  it('IP başına 5/saat; üretimde ortam değişkeni gevşetemez', async () => {
+    const send = () => app.inject({
+      method: 'POST', url: '/api/v1/public/signup', headers: { host: 'localhost' }, remoteAddress: '10.9.9.9',
+      payload: { businessName: 'X', slug: 'hiz-siniri', name: 'Y', email: 'y@example.com', phone: '05321234567', password: 'uzun-bir-parola', acceptTerms: true },
+    });
+    for (let i = 0; i < 5; i++) expect((await send()).statusCode).not.toBe(429);
+    expect((await send()).statusCode).toBe(429);
+
+    const env = {
+      NODE_ENV: 'production', BASE_DOMAIN: 'sofra.example', DATABASE_URL_APP: 'postgres://a', DATABASE_URL_PLATFORM: 'postgres://b',
+      JWT_SECRET: 'x'.repeat(40), SIGNUP_LIMIT_PER_HOUR: '1000',
+    };
+    expect(loadConfig(env).SIGNUP_LIMIT_PER_HOUR).toBe(5);
+    expect(loadConfig({ ...env, NODE_ENV: 'development' }).SIGNUP_LIMIT_PER_HOUR).toBe(1000);
   });
 });
 

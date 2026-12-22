@@ -1,7 +1,7 @@
-import { and, asc, eq, gt, inArray, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, lt, lte, ne } from 'drizzle-orm';
 import type { z } from 'zod';
 import {
-  canTransitionReservation, RESERVED_WINDOW_MIN, type Check, type CheckSummary, type checkCreateBody,
+  BLOCKING_RESERVATION_STATUSES, canTransitionReservation, RESERVED_WINDOW_MIN, type Check, type CheckSummary, type checkCreateBody,
   type checkUpdateBody, type PaymentMethod,
 } from '@sofra/shared';
 import {
@@ -111,6 +111,25 @@ async function claimTable(ctx: Ctx, tableId: string, opts: { force?: boolean; re
   return table;
 }
 
+/** Rezervasyonun saat aralığıyla aynı masada çakışan başka rezervasyon (DB'deki EXCLUDE kısıtının karşılığı). */
+async function tableClash({ tx }: Ctx, tableId: string, r: { id: string; startsAt: Date; endsAt: Date }) {
+  const [other] = await tx
+    .select({ id: reservations.id, startsAt: reservations.startsAt })
+    .from(reservations)
+    .where(
+      and(
+        eq(reservations.tableId, tableId),
+        inArray(reservations.status, [...BLOCKING_RESERVATION_STATUSES]),
+        ne(reservations.id, r.id),
+        lt(reservations.startsAt, r.endsAt),
+        gt(reservations.endsAt, r.startsAt),
+      ),
+    )
+    .orderBy(asc(reservations.startsAt))
+    .limit(1);
+  return other;
+}
+
 export type OpenCheckInput = z.infer<typeof checkCreateBody>;
 
 /** Adisyon açar (masaya oturtma, paket, rezervasyon ve bekleme listesi). */
@@ -152,7 +171,12 @@ export async function openCheck(ctx: Ctx, input: OpenCheckInput): Promise<string
 
   if (tableId) await tx.update(diningTables).set({ needsCleaning: false }).where(eq(diningTables.id, tableId));
   if (reservation) {
-    await tx.update(reservations).set({ status: 'seated', tableId }).where(eq(reservations.id, reservation.id));
+    const clash = await tableClash(ctx, tableId!, reservation);
+    if (clash && !input.force) {
+      throw new AppError('TABLE_RESERVED_SOON', { details: { reservationId: clash.id, startsAt: iso(clash.startsAt) } });
+    }
+    // Zorla oturtmada çakışan rezervasyon masasını korur; adisyon masadadır (moveCheck ile aynı kural).
+    await tx.update(reservations).set({ status: 'seated', tableId: clash ? null : tableId }).where(eq(reservations.id, reservation.id));
     await notify(tx, tenant.id, 'reservations', reservation.id);
   }
   await notify(tx, tenant.id, 'checks', row!.id);
@@ -251,17 +275,7 @@ export async function moveCheck(ctx: Ctx, id: string, body: { tableId: string; f
   if (check.reservationId) {
     const [r] = await tx.select().from(reservations).where(eq(reservations.id, check.reservationId)).for('update');
     if (r?.status === 'seated') {
-      const others = await tx
-        .select({ startsAt: reservations.startsAt, endsAt: reservations.endsAt })
-        .from(reservations)
-        .where(
-          and(
-            eq(reservations.tableId, body.tableId),
-            inArray(reservations.status, ['pending', 'confirmed', 'seated']),
-            ne(reservations.id, r.id),
-          ),
-        );
-      const clash = others.some((o) => o.startsAt < r.endsAt && o.endsAt > r.startsAt);
+      const clash = await tableClash(ctx, body.tableId, r);
       // Çakışıyorsa rezervasyon masasız kalır; adisyon yeni masadadır.
       await tx.update(reservations).set({ tableId: clash ? null : body.tableId }).where(eq(reservations.id, r.id));
       await notify(tx, tenant.id, 'reservations', r.id);

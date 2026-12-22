@@ -57,7 +57,7 @@ const pay = useApiMutation({
 ## Bileşenler (`import { ... } from '../../ui'`)
 
 `Button` (variant primary|secondary|ghost|danger|dangerOutline, size md|lg, loading, icon), `IconButton` (label zorunlu),
-`Field` + `Input`/`Textarea`/`Select`, `FormError`, `NumberStepper`, `MoneyInput` (kuruş), `Switch`, `Checkbox`,
+`Field` + `Input`/`Textarea`/`Select`, `FormError`, `NumberStepper` (`decimals`), `QtyInput` (ondalıklı miktar), `MoneyInput` (kuruş), `Switch`, `Checkbox`,
 `Tabs`, `SegmentedControl`, `Card`/`CardTitle`, `StatTile`, `Chip` (tone new|preparing|ready|late), `Badge`, `Avatar`,
 `Timer` (since, targetMin), `Table` (390px'te karta döner), `Drawer` (wide), `Dialog`, `ConfirmDialog`, `Menu`,
 `Popover`, `Tooltip`, `EmptyState`, `ErrorState`, `Skeleton`/`PageSkeleton`, `PageHeader`, `ChartFrame`.

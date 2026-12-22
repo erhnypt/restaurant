@@ -6,7 +6,7 @@ import { tenantSettings } from '../../db/schema';
 import { withTenant, type Tx } from '../../db/withTenant';
 import { audit } from '../../lib/audit';
 import { AppError } from '../../lib/errors';
-import { decodeCursor } from '../../lib/pagination';
+import { decodeKeyset } from '../../lib/pagination';
 import { runIdempotent } from '../../plugins/idempotency';
 import { requireAuth, requireTenant, type AuthContext, type TenantContext } from '../../types';
 
@@ -75,13 +75,9 @@ export function phoneOrFail(input: string | null | undefined, path = 'phone'): s
 
 /** (created_at, id) azalan keyset: imlecin gerisindeki satırlar. */
 export function keysetBefore(cursor: string | undefined, createdAt: AnyColumn, id: AnyColumn): SQL | undefined {
-  const values = decodeCursor(cursor, 2);
-  if (!values) return undefined;
-  const [at, key] = values.map(String) as [string, string];
-  if (Number.isNaN(Date.parse(at)) || !/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(key)) {
-    throw invalid('cursor', 'Geçersiz imleç.');
-  }
-  return sql`(${createdAt}, ${id}) < (${new Date(at).toISOString()}::timestamptz, ${key}::uuid)`;
+  const after = decodeKeyset(cursor);
+  if (!after) return undefined;
+  return sql`(${createdAt}, ${id}) < (${after.at.toISOString()}::timestamptz, ${after.id}::uuid)`;
 }
 
 export const round3 = (n: number): number => Math.round(n * 1000) / 1000;

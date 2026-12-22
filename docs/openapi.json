@@ -3949,11 +3949,9 @@
           "unit",
           "onHand",
           "parLevel",
-          "unitCost",
           "supplierId",
           "supplierName",
           "isActive",
-          "value",
           "daysLeft"
         ],
         "additionalProperties": false
@@ -4100,7 +4098,6 @@
           "unit",
           "type",
           "qtyDelta",
-          "unitCost",
           "orderId",
           "purchaseOrderId",
           "note",
@@ -4207,8 +4204,7 @@
                 "ingredientId",
                 "name",
                 "unit",
-                "qty",
-                "unitCost"
+                "qty"
               ],
               "additionalProperties": false
             }
@@ -4222,7 +4218,6 @@
           "status",
           "expectedAt",
           "receivedAt",
-          "total",
           "createdAt",
           "items"
         ],

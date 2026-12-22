@@ -7,7 +7,7 @@ import { auditLogs, plans, platformAdmins, tenants } from '../../db/schema';
 import { withPlatform, type Tx } from '../../db/withPlatform';
 import { audit } from '../../lib/audit';
 import { AppError, found } from '../../lib/errors';
-import { decodeCursor, paginate } from '../../lib/pagination';
+import { decodeKeyset, paginate } from '../../lib/pagination';
 import { verifyPassword } from '../../lib/password';
 import { iso } from '../../lib/serialize';
 import { invalidateTenantCache } from '../../plugins/tenant';
@@ -74,8 +74,7 @@ export const deletePlan = (admin: PlatformAdminContext, id: string) =>
   });
 
 export async function listAudit(query: z.output<typeof platformAuditQuery>) {
-  const after = decodeCursor(query.cursor, 2);
-  const at = after ? new Date(String(after[0])) : null;
+  const after = decodeKeyset(query.cursor);
   const rows = await withPlatform((tx) =>
     tx
       .select({ log: auditLogs, tenantName: tenants.name })
@@ -84,7 +83,7 @@ export async function listAudit(query: z.output<typeof platformAuditQuery>) {
       .where(
         and(
           query.tenantId ? eq(auditLogs.tenantId, query.tenantId) : undefined,
-          at ? or(lt(auditLogs.createdAt, at), and(eq(auditLogs.createdAt, at), lt(auditLogs.id, String(after![1])))) : undefined,
+          after ? or(lt(auditLogs.createdAt, after.at), and(eq(auditLogs.createdAt, after.at), lt(auditLogs.id, after.id))) : undefined,
         ),
       )
       .orderBy(desc(auditLogs.createdAt), desc(auditLogs.id))

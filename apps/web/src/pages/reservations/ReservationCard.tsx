@@ -44,7 +44,7 @@ export function ReservationCard({ r, onEdit, onSeated, compact }: {
       {r.allergies.length > 0 && <Chip tone="late" icon={TriangleAlert}>Alerji: {r.allergies.join(', ')}</Chip>}
       {r.note && !compact && <p className="text-13">{r.note}</p>}
       {write && (seatable || r.status === 'no_show' || r.status === 'seated') && (
-        <div className={cn('flex flex-wrap justify-end gap-2', compact && 'ml-auto')}>
+        <div className={cn('flex flex-wrap justify-end gap-2', compact ? 'ml-auto' : 'max-sm:gap-1 max-sm:[&>button]:px-2.5')}>
           {!compact && seatable && (
             <>
               <Button variant="ghost" onClick={() => status.mutate('cancelled')}>İptal et</Button>

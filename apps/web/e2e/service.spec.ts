@@ -1,6 +1,5 @@
 /**
  * P5: servis ekranları. Kendi boş işletmesini kurar; seed gerekmez.
- * Not: kayıt ucu IP başına 5/saat sınırlıdır; aynı API süreci çok yeniden kullanılırsa 429 alınabilir.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test';
 

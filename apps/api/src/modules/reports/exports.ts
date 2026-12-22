@@ -9,7 +9,7 @@ import type { AuthContext, TenantContext } from '../../types';
 import { money, toCsv } from './csv';
 
 const DEFAULT_DAYS = 30;
-const CHANNELS: Record<string, string> = { dine_in: 'Salon', takeaway: 'Gel-al', delivery: 'Paket servis' };
+const CHANNELS: Record<string, string> = { dine_in: 'Salon', takeaway: 'Paket', delivery: 'Kurye' };
 const STATUSES: Record<string, string> = { closed: 'Kapalı', open: 'Açık', void: 'İptal' };
 
 export interface Range {

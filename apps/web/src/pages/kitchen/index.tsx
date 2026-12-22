@@ -50,7 +50,7 @@ export default function KitchenPage() {
     .sort((a, b) => Number(b.isRush) - Number(a.isRush) || a.createdAt.localeCompare(b.createdAt));
   const open = data.filter((o) => o.status !== 'served');
   const waits = open.map((o) => Math.max(0, now - Date.parse(o.createdAt)) / 60_000);
-  const late = waits.filter((m) => m >= targetMin).length;
+  const late = open.filter((o) => o.status !== 'ready' && now - Date.parse(o.createdAt) >= targetMin * 60_000).length;
   const selected = data.find((o) => o.id === openId);
 
   const move = (o: Order, to: OrderStatus) => status.mutate({ id: o.id, to });
@@ -123,7 +123,7 @@ export default function KitchenPage() {
       ) : (
         <>
           <SegmentedControl label="Sütun" className="flex md:hidden" value={column} onValueChange={(v) => setColumn(v as OrderStatus)}
-            options={COLUMNS.map((s) => ({ value: s, label: <span className="whitespace-nowrap">{SHORT[s]} {shown.filter((o) => o.status === s).length}</span> }))} />
+            options={COLUMNS.map((s) => ({ value: s, label: `${SHORT[s]} ${shown.filter((o) => o.status === s).length}` }))} />
           <DndContext sensors={sensors} onDragEnd={drop}>
             <div className="grid items-start gap-3 md:grid-cols-2 lg:grid-cols-4">
               {COLUMNS.map((s) => (

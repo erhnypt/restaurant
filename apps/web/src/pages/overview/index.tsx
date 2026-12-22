@@ -31,7 +31,6 @@ function change(now: number, before: number): string {
 }
 
 /** Dar ekranda tutar kesilmesin. */
-const amount = (v: number) => <span className="text-xl md:text-2xl">{formatMoney(v)}</span>;
 
 export default function OverviewPage() {
   const overview = useQuery({ queryKey: qk.overview(), queryFn: () => api.get<Overview>('/overview') });
@@ -43,11 +42,11 @@ export default function OverviewPage() {
     <div className="space-y-4">
       {floor.data && !floor.data.tables.length && <Onboarding />}
       <div className="grid grid-cols-2 gap-2 md:gap-4 xl:grid-cols-4">
-        <StatTile label="Günlük ciro" icon={Banknote} value={amount(data.revenue)} hint={change(data.revenue, data.revenueLastWeek)} />
+        <StatTile label="Günlük ciro" icon={Banknote} value={formatMoney(data.revenue)} hint={change(data.revenue, data.revenueLastWeek)} />
         <StatTile label="Misafir / hedef" icon={UsersRound} value={`${data.covers} / ${data.coversGoal}`}
           hint={data.coversGoal ? `Hedefin %${Math.round((data.covers / data.coversGoal) * 100)}’i` : undefined} />
-        <StatTile label="Kişi başı" icon={UserRound} value={amount(data.avgPerCover)} hint="Kapanan adisyonlar" />
-        <StatTile label="Açık adisyon" icon={Receipt} value={amount(data.openTotal)} hint="Ciroya dahil değil" />
+        <StatTile label="Kişi başı" icon={UserRound} value={formatMoney(data.avgPerCover)} hint="Kapanan adisyonlar" />
+        <StatTile label="Açık adisyon" icon={Receipt} value={formatMoney(data.openTotal)} hint="Ciroya dahil değil" />
       </div>
       <div className="grid items-start gap-4 xl:grid-cols-3">
         <div className="min-w-0 space-y-4 xl:col-span-2">
@@ -111,8 +110,8 @@ function Hourly({ data }: { data: Overview }) {
         <XAxis dataKey="hour" {...chartAxis} />
         <YAxis {...chartAxis} width={48} allowDecimals={false} tickFormatter={(v: number) => (money ? formatNumber(v / 100) : String(v))} />
         <Tooltip cursor={false} content={<ChartTooltip format={format} />} />
-        <Bar dataKey="before" name="Geçen hafta" fill={CHART_CONTEXT} radius={[4, 4, 0, 0]} />
-        <Bar dataKey="today" name="Bugün" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
+        <Bar isAnimationActive={false} dataKey="before" name="Geçen hafta" fill={CHART_CONTEXT} radius={[4, 4, 0, 0]} />
+        <Bar isAnimationActive={false} dataKey="today" name="Bugün" fill={CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
       </BarChart>
     </ChartFrame>
   );
@@ -132,7 +131,7 @@ function Kitchen({ data }: { data: Overview }) {
     <Card aria-label="Mutfak">
       <CardTitle action={<More to="/mutfak">Panoyu aç</More>}>Mutfak</CardTitle>
       <p className="mb-2 text-13 text-muted">
-        {k.ready} hazır · {k.preparing} pişiyor · {k.new} yeni{k.late ? ` · ${k.late} gecikmiş` : ''}
+        {k.ready} hazır · {k.preparing} hazırlanıyor · {k.new} yeni{k.late ? ` · ${k.late} gecikmiş` : ''}
         {k.avgTicketMin != null && ` · ortalama ${formatDuration(Math.round(k.avgTicketMin))}`}
       </p>
       {!open.length ? <p className="text-muted">Bekleyen fiş yok.</p> : (
@@ -140,7 +139,7 @@ function Kitchen({ data }: { data: Overview }) {
           {open.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
               <span className="min-w-32 flex-1 font-semibold">#{o.number} · {ticketPlace(o)}</span>
-              <Timer since={o.createdAt} targetMin={board.data!.targetMin} />
+              <Timer since={o.createdAt} targetMin={o.status === 'ready' ? undefined : board.data!.targetMin} />
               <StatusChip meta={ORDER_META[o.status]} />
               {canWrite('orders.advance') && <Button onClick={() => status.mutate({ id: o.id, to: NEXT[o.status]!.to })}>{NEXT[o.status]!.label}</Button>}
             </li>
