@@ -60,6 +60,8 @@ API sözleşmesi: [`docs/openapi.json`](docs/openapi.json) (`npm run openapi` il
 
 ## Sunucuya kurulum
 
+Taze bir Ubuntu 22.04/24.04 sunucuda, depo klonlandıktan sonra: `sudo infra/kurulum.sh`.
+Önkoşullar (DNS, Cloudflare jetonu, deploy key) için:
 [`docs/dagitim.md`](docs/dagitim.md): VPS, DNS, Docker Compose, yedek ve geri yükleme.
 Mimari: [`docs/02-mimari-plan.md`](docs/02-mimari-plan.md). Kod kuralları: [`CLAUDE.md`](CLAUDE.md).
 
