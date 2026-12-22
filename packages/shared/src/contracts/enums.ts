@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { ORDER_STATUSES } from '../domain/orderMachine';
+import { ROLES, PERMISSIONS } from '../domain/permissions';
+import { PLAN_FEATURES } from '../domain/plan';
+import { RESERVATION_STATUSES } from '../domain/reservationMachine';
+import { SUBSCRIPTION_ACCESS, SUBSCRIPTION_STATUSES } from '../domain/subscription';
+import { TABLE_STATUSES } from '../domain/tableStatus';
+
+export const roleSchema = z.enum(ROLES);
+export const permissionSchema = z.enum(PERMISSIONS as [string, ...string[]]);
+export const planFeatureSchema = z.enum(PLAN_FEATURES);
+export const orderStatusSchema = z.enum(ORDER_STATUSES);
+export const reservationStatusSchema = z.enum(RESERVATION_STATUSES);
+export const tableStatusSchema = z.enum(TABLE_STATUSES);
+export const subscriptionStatusSchema = z.enum(SUBSCRIPTION_STATUSES);
+export const subscriptionAccessSchema = z.enum(SUBSCRIPTION_ACCESS);
+
+export const channelSchema = z.enum(['dine_in', 'takeaway', 'delivery']);
+export const checkStatusSchema = z.enum(['open', 'closed', 'void']);
+export const paymentMethodSchema = z.enum(['cash', 'card', 'meal_card', 'transfer']);
+export const billingMethodSchema = z.enum(['bank_transfer', 'cash', 'card_manual', 'other']);
+export const invoiceStatusSchema = z.enum(['open', 'paid', 'void']);
+export const stationSchema = z.enum(['hot', 'cold', 'grill', 'oven', 'bar', 'dessert']);
+export const tableShapeSchema = z.enum(['round', 'square', 'rect']);
+export const waitlistStatusSchema = z.enum(['waiting', 'seated', 'left']);
+export const reservationSourceSchema = z.enum(['phone', 'walk_in', 'web', 'instagram', 'other']);
+export const unitSchema = z.enum(['kg', 'lt', 'adet']);
+export const movementTypeSchema = z.enum(['sale', 'sale_reversal', 'purchase', 'count', 'waste']);
+export const purchaseStatusSchema = z.enum(['draft', 'ordered', 'received', 'cancelled']);
+export const departmentSchema = z.enum(['kitchen', 'service', 'bar', 'management']);
+export const staffColorSchema = z.enum(['plum', 'blue', 'green', 'amber', 'red', 'teal', 'slate', 'rose']);
+export const actorTypeSchema = z.enum(['user', 'platform', 'system']);
+export const clientSchema = z.enum(['web', 'android']);
+
+export type Channel = z.infer<typeof channelSchema>;
+export type CheckStatus = z.infer<typeof checkStatusSchema>;
+export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
+export type BillingMethod = z.infer<typeof billingMethodSchema>;
+export type Station = z.infer<typeof stationSchema>;
+export type ClientKind = z.infer<typeof clientSchema>;
+export type MovementType = z.infer<typeof movementTypeSchema>;

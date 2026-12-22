@@ -1,0 +1,29 @@
+{
+	email {$ACME_EMAIL}
+}
+
+import sofra.caddy
+
+{$BASE_DOMAIN}, *.{$BASE_DOMAIN} {
+	tls {
+		dns cloudflare {$CLOUDFLARE_API_TOKEN}
+	}
+
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	import sofra
+
+	# Sorgu dizesi (token, e-posta) ve kimlik başlıkları loglanmaz.
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp \?.* ""
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+				request>headers>Referer delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}
