@@ -17,6 +17,7 @@ const guestFields = {
   createdAt: zDateTime,
   visits: z.int(),
   totalSpent: zMoney,
+  points: z.int(),
   lastVisitAt: zDateTime.nullable(),
 };
 export const guestSchema = z.object(guestFields).meta({ id: 'Guest' });
@@ -34,6 +35,9 @@ export const guestDetailSchema = z
         channel: channelSchema,
         status: checkStatusSchema,
         total: zMoney,
+        pointsEarned: z.int(),
+        pointsRedeemed: z.int(),
+        items: z.array(z.object({ productId: zId, name: z.string(), qty: z.int() })),
       }),
     ),
   })

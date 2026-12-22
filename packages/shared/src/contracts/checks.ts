@@ -39,6 +39,10 @@ const checkFields = {
   total: zMoney,
   taxTotal: zMoney,
   paidTotal: zMoney,
+  pointsEarned: z.int(),
+  pointsRedeemed: z.int(),
+  /** `discount` içindeki puan karşılığı. */
+  pointsDiscount: zMoney,
 };
 export const checkSummarySchema = z.object(checkFields).meta({ id: 'CheckSummary' });
 export const checkSchema = z
@@ -87,6 +91,8 @@ export const paymentCreateBody = z.object({ method: paymentMethodSchema, amount:
 export const paymentParams = z.object({ id: zId, paymentId: zId });
 export const discountBody = z.object({ amount: zMoney, reason: zNote.min(1).optional() });
 export const checkMoveBody = z.object({ tableId: zId, force: z.boolean().optional() });
+/** Adisyonda kullanılacak puan; 0 kullanımı kaldırır. */
+export const checkPointsBody = z.object({ points: z.int().min(0).max(10_000_000) });
 export const checkVoidBody = z.object({ reason: zNote.min(1) });
 
 export type Check = z.infer<typeof checkSchema>;

@@ -20,6 +20,7 @@ const clientOf = (req: FastifyRequest): ClientKind => (req.headers['x-client'] =
 const ACCOUNT_SETTINGS_DEFAULTS = {
   address: null, phone: null, email: null, taxOffice: null, taxNo: null, dayStartHour: 5, ticketTargetMin: 15,
   tableTurnMin: 90, coversGoal: 100, defaultReservationMin: 120, defaultVatBp: 1000, openingHours: {},
+  loyaltyPointsPer100: 5, loyaltyPointValue: 100,
   notificationPrefs: {},
 };
 

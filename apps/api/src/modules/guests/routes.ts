@@ -1,15 +1,16 @@
 import type { z } from 'zod';
-import { and, count, desc, eq, ilike, inArray, isNull, max, or, sql, sum } from 'drizzle-orm';
+import { and, count, desc, eq, ilike, inArray, isNull, max, ne, or, sql, sum } from 'drizzle-orm';
 import {
   guestCreateBody, guestDetailSchema, guestListQuery, guestListResponse, guestSchema, guestUpdateBody, idParams,
   type Guest,
 } from '@sofra/shared';
-import { checks, guests, reservations, waitlistEntries } from '../../db/schema';
+import { checks, guests, orderItems, orders, reservations, waitlistEntries } from '../../db/schema';
 import { AppError, found } from '../../lib/errors';
 import { notify } from '../../lib/notify';
 import { paginate } from '../../lib/pagination';
 import { iso } from '../../lib/serialize';
 import type { App } from '../../types';
+import { pointBalances } from '../checks/points';
 import { inTenant, keysetBefore, phoneOrFail, record, type Ctx } from '../checks/context';
 
 const ANONYMOUS = 'Anonim misafir';
@@ -36,6 +37,7 @@ async function withStats(ctx: Ctx, rows: Row[]): Promise<Guest[]> {
         .where(and(eq(checks.status, 'closed'), inArray(checks.guestId, rows.map((r) => r.id))))
         .groupBy(checks.guestId)
     : [];
+  const points = await pointBalances(ctx.tx, rows.map((r) => r.id));
   return rows.map((g) => {
     const s = stats.find((x) => x.guestId === g.id);
     return {
@@ -51,6 +53,7 @@ async function withStats(ctx: Ctx, rows: Row[]): Promise<Guest[]> {
       createdAt: iso(g.createdAt),
       visits: s?.visits ?? 0,
       totalSpent: Number(s?.spent ?? 0),
+      points: points.get(g.id) ?? 0,
       lastVisitAt: iso(s?.last),
     };
   });
@@ -177,11 +180,25 @@ export default async function routes(app: App): Promise<void> {
           .where(eq(checks.guestId, req.params.id))
           .orderBy(desc(checks.createdAt))
           .limit(50);
+        const lines = billed.length
+          ? await ctx.tx
+              .select({
+                checkId: orders.checkId, productId: orderItems.productId, name: orderItems.name,
+                qty: sql<number>`sum(${orderItems.qty})::int`,
+              })
+              .from(orderItems)
+              .innerJoin(orders, eq(orders.id, orderItems.orderId))
+              .where(and(inArray(orders.checkId, billed.map((c) => c.id)), ne(orders.status, 'cancelled'), isNull(orderItems.voidedAt)))
+              .groupBy(orders.checkId, orderItems.productId, orderItems.name)
+              .orderBy(orderItems.name)
+          : [];
         return {
           ...guest!,
           reservations: booked.map((r) => ({ id: r.id, startsAt: iso(r.startsAt), partySize: r.partySize, status: r.status })),
           checks: billed.map((c) => ({
             id: c.id, number: c.number, businessDate: c.businessDate, channel: c.channel, status: c.status, total: c.total,
+            pointsEarned: c.pointsEarned, pointsRedeemed: c.pointsRedeemed,
+            items: lines.filter((l) => l.checkId === c.id).map(({ productId, name, qty }) => ({ productId, name, qty })),
           })),
         };
       }),

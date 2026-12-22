@@ -39,9 +39,28 @@ export const productsReportResponse = listOf(
   z.object({ productId: zId, name: z.string(), qty: z.int(), revenue: zMoney, foodCost: zMoney, margin: z.int() }),
 ).extend({ discount: zMoney });
 
+export const customersReportResponse = z.object({
+  data: z.array(
+    z.object({
+      guestId: zId,
+      name: z.string(),
+      phone: z.string().nullable(),
+      visits: z.int(),
+      total: zMoney,
+      lastDate: zDay,
+      points: z.int(),
+      topProducts: z.array(z.object({ name: z.string(), qty: z.int() })),
+    }),
+  ),
+  /** Müşteriye bağlı ve bağlı olmayan kapanmış adisyon cirosu. */
+  linkedTotal: zMoney,
+  unlinkedTotal: zMoney,
+});
+
 export const exportQuery = withDayRange(z.object({ from: zDay.optional(), to: zDay.optional() }));
 /** text/csv; UTF-8 BOM, ';' ayraç. */
 export const csvResponse = z.string();
 
 export type SalesReport = z.infer<typeof salesReportResponse>;
+export type CustomersReport = z.infer<typeof customersReportResponse>;
 export type PrimeCostReport = z.infer<typeof primeCostReportResponse>;

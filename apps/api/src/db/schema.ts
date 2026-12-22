@@ -124,6 +124,8 @@ export const tenantSettings = pgTable('tenant_settings', {
   coversGoal: integer('covers_goal').notNull().default(100),
   defaultReservationMin: integer('default_reservation_min').notNull().default(120),
   defaultVatBp: integer('default_vat_bp').notNull().default(1000),
+  loyaltyPointsPer100: integer('loyalty_points_per_100').notNull().default(5),
+  loyaltyPointValue: money('loyalty_point_value').notNull().default(100),
   openingHours: jsonb('opening_hours').$type<OpeningHours>().notNull().default({}),
   notificationPrefs: jsonb('notification_prefs').$type<NotificationPrefs>().notNull().default({}),
   createdAt: createdAt(),
@@ -409,6 +411,10 @@ export const checks = pgTable('checks', {
   discount: money('discount').notNull().default(0),
   /** Girilen indirim; `discount` bunun ara toplamla sınırlanmış hâlidir. */
   discountRequested: money('discount_requested').notNull().default(0),
+  pointsEarned: integer('points_earned').notNull().default(0),
+  pointsRedeemed: integer('points_redeemed').notNull().default(0),
+  /** Kullanım anındaki puan değeri (kuruş). */
+  pointValue: money('point_value').notNull().default(0),
   discountReason: text('discount_reason'),
   total: money('total').notNull().default(0),
   taxTotal: money('tax_total').notNull().default(0),

@@ -55,6 +55,7 @@ export async function settingsOf(tx: Tx) {
     ticketTargetMin: row?.ticketTargetMin ?? 15,
     defaultReservationMin: row?.defaultReservationMin ?? 120,
     defaultVatBp: row?.defaultVatBp ?? 1000,
+    loyaltyPointValue: row?.loyaltyPointValue ?? 100,
   };
 }
 

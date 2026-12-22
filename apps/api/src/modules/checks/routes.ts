@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, lte } from 'drizzle-orm';
 import {
-  checkCreateBody, checkListQuery, checkListResponse, checkMoveBody, checkSchema, checkUpdateBody, checkVoidBody,
+  checkCreateBody, checkListQuery, checkListResponse, checkMoveBody, checkPointsBody, checkSchema, checkUpdateBody, checkVoidBody,
   discountBody, idParams, orderCreateBody, paymentCreateBody, paymentParams,
 } from '@sofra/shared';
 import { checks } from '../../db/schema';
@@ -9,7 +9,7 @@ import type { App } from '../../types';
 import { createOrder } from '../orders/service';
 import { idempotent, inTenant, keysetBefore } from './context';
 import {
-  addPayment, getCheck, moveCheck, openCheck, requestBill, selectChecks, setDiscount, toSummary, updateCheck,
+  addPayment, getCheck, moveCheck, redeemPoints, openCheck, requestBill, selectChecks, setDiscount, toSummary, updateCheck,
   voidCheck, voidPayment,
 } from './service';
 
@@ -106,6 +106,15 @@ export default async function routes(app: App): Promise<void> {
       schema: { operationId: 'setCheckDiscount', tags, params: idParams, body: discountBody, response: ok },
     },
     (req) => inTenant(req, (ctx) => setDiscount(ctx, req.params.id, req.body)),
+  );
+
+  app.put(
+    '/checks/:id/points',
+    {
+      config: { permission: 'checks.pay' },
+      schema: { operationId: 'setCheckPoints', tags, params: idParams, body: checkPointsBody, response: ok },
+    },
+    (req) => inTenant(req, (ctx) => redeemPoints(ctx, req.params.id, req.body.points)),
   );
 
   app.post(

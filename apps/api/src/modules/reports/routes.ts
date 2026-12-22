@@ -1,5 +1,5 @@
 import {
-  channelsReportResponse, csvResponse, exportQuery, heatmapReportResponse, primeCostReportResponse, productsReportResponse,
+  channelsReportResponse, csvResponse, customersReportResponse, exportQuery, heatmapReportResponse, primeCostReportResponse, productsReportResponse,
   reportQuery, salesReportResponse,
 } from '@sofra/shared';
 import type { FastifyReply } from 'fastify';
@@ -26,6 +26,11 @@ export default async function routes(app: App): Promise<void> {
     config: basic,
     schema: { operationId: 'getChannelsReport', tags, querystring: reportQuery, response: { 200: channelsReportResponse } },
   }, (req) => service.channels(requireTenant(req), requireAuth(req), req.query.from, req.query.to));
+
+  app.get('/reports/customers', {
+    config: basic,
+    schema: { operationId: 'getCustomersReport', tags, querystring: reportQuery, response: { 200: customersReportResponse } },
+  }, (req) => service.customers(requireTenant(req), requireAuth(req), req.query.from, req.query.to));
 
   app.get('/reports/heatmap', {
     config: advanced,

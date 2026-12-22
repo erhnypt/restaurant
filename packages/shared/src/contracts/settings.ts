@@ -26,6 +26,10 @@ const fields = {
   coversGoal: zMoney.max(100_000),
   defaultReservationMin: z.int().min(15).max(600),
   defaultVatBp: zRateBp,
+  /** Her 100 TL ödemeye kazanılan puan; 0 puan kazandırmaz. */
+  loyaltyPointsPer100: z.int().min(0).max(1000),
+  /** Bir puanın indirim değeri (kuruş). */
+  loyaltyPointValue: zMoney.min(1).max(100_000),
   openingHours: openingHoursSchema,
   notificationPrefs: notificationPrefsSchema,
 };

@@ -1,7 +1,7 @@
 /** Adisyon kilidi, toplamlar ve otomatik kapanış. */
 import { and, eq, isNull, ne } from 'drizzle-orm';
 import { completedEndsAt, computeCheckTotals } from '@sofra/shared';
-import { checks, diningTables, orderItems, orders, payments, reservations } from '../../db/schema';
+import { checks, diningTables, orderItems, orders, payments, reservations, tenantSettings } from '../../db/schema';
 import { AppError, found } from '../../lib/errors';
 import { notify } from '../../lib/notify';
 import type { Ctx } from './context';
@@ -20,7 +20,12 @@ export async function recomputeTotals(ctx: Ctx, checkId: string, discount?: numb
     .from(orderItems)
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(and(eq(orders.checkId, checkId), ne(orders.status, 'cancelled'), isNull(orderItems.voidedAt)));
-  const totals = computeCheckTotals(lines, discount ?? check.discountRequested);
+  const requested = discount ?? check.discountRequested;
+  const before = computeCheckTotals(lines, requested);
+  // Puan, indirimden sonra kalan tutarı aşamaz; aşan kısım müşteriye geri döner.
+  const unit = check.pointValue;
+  const points = unit ? Math.min(check.pointsRedeemed, Math.floor((before.subtotal - before.discount) / unit)) : 0;
+  const totals = points ? computeCheckTotals(lines, before.discount + points * unit) : before;
   if (totals.total < check.paidTotal) {
     throw new AppError('CONFLICT', { message: 'Toplam, alınan ödemenin altına düşüyor. Önce ödemeyi iptal edin.' });
   }
@@ -29,7 +34,8 @@ export async function recomputeTotals(ctx: Ctx, checkId: string, discount?: numb
     .set({
       subtotal: totals.subtotal,
       discount: totals.discount,
-      discountRequested: discount ?? check.discountRequested,
+      discountRequested: requested,
+      pointsRedeemed: points,
       total: totals.total,
       taxTotal: totals.taxTotal,
     })
@@ -77,7 +83,13 @@ export async function maybeCloseCheck(ctx: Ctx, checkId: string): Promise<void> 
   if (!rows.some((o) => o.status === 'served')) return;
   if (rows.some((o) => o.status !== 'served' && o.status !== 'cancelled')) return;
 
-  await tx.update(checks).set({ status: 'closed', closedAt: new Date() }).where(eq(checks.id, checkId));
+  let pointsEarned = 0;
+  if (check.guestId) {
+    const [settings] = await tx.select({ per100: tenantSettings.loyaltyPointsPer100 }).from(tenantSettings);
+    // 100 TL = 10.000 kuruş; kullanılan puanla ödenen kısım puan kazandırmaz (toplamdan düşülmüştür).
+    pointsEarned = Math.floor((check.total * (settings?.per100 ?? 0)) / 10_000);
+  }
+  await tx.update(checks).set({ status: 'closed', closedAt: new Date(), pointsEarned }).where(eq(checks.id, checkId));
   if (check.tableId) {
     await tx.update(diningTables).set({ needsCleaning: true }).where(eq(diningTables.id, check.tableId));
   }

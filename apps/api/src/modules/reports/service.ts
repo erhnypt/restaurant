@@ -7,6 +7,7 @@ import { addDays, businessDate, businessDayRange, DEFAULT_DAY_START_HOUR } from 
 import { shifts, tenantSettings } from '../../db/schema';
 import { withTenant, type Tx } from '../../db/withTenant';
 import type { AuthContext, TenantContext } from '../../types';
+import { pointBalances } from '../checks/points';
 
 const run = <T>(t: TenantContext, a: AuthContext, fn: (tx: Tx) => Promise<T>) => withTenant(t.id, a.userId, fn);
 
@@ -181,5 +182,47 @@ export const products = (t: TenantContext, a: AuthContext, from: string, to: str
         foodCost: Number(r.cost),
         margin: Number(r.revenue) - Number(r.vat) - Number(r.cost),
       })),
+    };
+  });
+
+export const customers = (t: TenantContext, a: AuthContext, from: string, to: string) =>
+  run(t, a, async (tx) => {
+    const { rows } = await tx.execute<{ id: string; name: string; phone: string | null; visits: number; total: string; last: string }>(sql`
+      select g.id, g.name, g.phone, count(*)::int as visits, sum(c.total)::bigint as total,
+             max(c.business_date)::text as last
+      from checks c
+      join guests g on g.tenant_id = c.tenant_id and g.id = c.guest_id and g.anonymized_at is null
+      where c.status = 'closed' and c.business_date between ${from} and ${to}
+      group by g.id, g.name, g.phone
+      order by total desc, g.name
+      limit 100`);
+    const { rows: favourites } = await tx.execute<{ guest: string; name: string; qty: number }>(sql`
+      select c.guest_id as guest, i.name, sum(i.qty)::int as qty
+      from checks c
+      join orders o on o.tenant_id = c.tenant_id and o.check_id = c.id and o.status <> 'cancelled'
+      join order_items i on i.tenant_id = o.tenant_id and i.order_id = o.id and i.voided_at is null
+      where c.status = 'closed' and c.guest_id is not null and c.business_date between ${from} and ${to}
+      group by c.guest_id, i.name
+      order by qty desc, i.name`);
+    const { rows: split } = await tx.execute<{ linked: string; unlinked: string }>(sql`
+      select coalesce(sum(c.total) filter (where g.id is not null), 0)::bigint as linked,
+             coalesce(sum(c.total) filter (where g.id is null), 0)::bigint as unlinked
+      from checks c
+      left join guests g on g.tenant_id = c.tenant_id and g.id = c.guest_id and g.anonymized_at is null
+      where c.status = 'closed' and c.business_date between ${from} and ${to}`);
+    const points = await pointBalances(tx, rows.map((r) => r.id));
+    return {
+      data: rows.map((r) => ({
+        guestId: r.id,
+        name: r.name,
+        phone: r.phone,
+        visits: r.visits,
+        total: Number(r.total),
+        lastDate: r.last,
+        points: points.get(r.id) ?? 0,
+        topProducts: favourites.filter((f) => f.guest === r.id).slice(0, 3).map(({ name, qty }) => ({ name, qty })),
+      })),
+      linkedTotal: Number(split[0]!.linked),
+      unlinkedTotal: Number(split[0]!.unlinked),
     };
   });

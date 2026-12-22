@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, lt, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, lt, lte, ne } from 'drizzle-orm';
 import type { z } from 'zod';
 import {
   BLOCKING_RESERVATION_STATUSES, canTransitionReservation, RESERVED_WINDOW_MIN, type Check, type CheckSummary, type checkCreateBody,
@@ -12,7 +12,8 @@ import { AppError, found } from '../../lib/errors';
 import { notify } from '../../lib/notify';
 import { iso } from '../../lib/serialize';
 import { loadOrders } from '../orders/service';
-import { invalid, phoneOrFail, record, today, type Ctx } from './context';
+import { invalid, phoneOrFail, record, settingsOf, today, type Ctx } from './context';
+import { pointBalances } from './points';
 import { cancelReservation, lockCheck, maybeCloseCheck, recomputePaid, recomputeTotals } from './totals';
 
 type CheckRow = typeof checks.$inferSelect;
@@ -43,6 +44,9 @@ export function toSummary(c: CheckRow, tableLabel: string | null, serverName: st
     total: c.total,
     taxTotal: c.taxTotal,
     paidTotal: c.paidTotal,
+    pointsEarned: c.pointsEarned,
+    pointsRedeemed: c.pointsRedeemed,
+    pointsDiscount: c.pointsRedeemed * c.pointValue,
   };
 }
 
@@ -132,6 +136,12 @@ async function tableClash({ tx }: Ctx, tableId: string, r: { id: string; startsA
 
 export type OpenCheckInput = z.infer<typeof checkCreateBody>;
 
+async function activeGuest({ tx }: Ctx, id: string) {
+  const [row] = await tx.select().from(guests).where(eq(guests.id, id));
+  if (!row || row.anonymizedAt) throw new AppError('INVALID_REFERENCE', { details: { guestId: id } });
+  return row;
+}
+
 /** Adisyon açar (masaya oturtma, paket, rezervasyon ve bekleme listesi). */
 export async function openCheck(ctx: Ctx, input: OpenCheckInput): Promise<string> {
   const { tx, tenant, auth } = ctx;
@@ -146,9 +156,14 @@ export async function openCheck(ctx: Ctx, input: OpenCheckInput): Promise<string
   }
   if (tableId) await claimTable(ctx, tableId, { force: input.force, reservationId: input.reservationId });
 
-  const guestId = input.guestId ?? reservation?.guestId ?? null;
-  const [guest] = guestId ? await tx.select().from(guests).where(eq(guests.id, guestId)) : [];
-  if (guestId && !guest) throw new AppError('INVALID_REFERENCE', { details: { guestId } });
+  const phone = phoneOrFail(input.customerPhone, 'customerPhone');
+  let guestId = input.guestId ?? reservation?.guestId ?? null;
+  // Kayıtlı telefon yazıldıysa satış o misafire işlenir.
+  if (!guestId && phone) {
+    const [known] = await tx.select({ id: guests.id }).from(guests).where(and(eq(guests.phone, phone), isNull(guests.anonymizedAt)));
+    guestId = known?.id ?? null;
+  }
+  const guest = guestId ? await activeGuest(ctx, guestId) : undefined;
 
   const day = await today(ctx);
   const [row] = await tx
@@ -162,7 +177,7 @@ export async function openCheck(ctx: Ctx, input: OpenCheckInput): Promise<string
       guestId,
       reservationId: reservation?.id ?? null,
       customerName: input.customerName ?? reservation?.guestName ?? guest?.name ?? null,
-      customerPhone: phoneOrFail(input.customerPhone, 'customerPhone') ?? reservation?.phone ?? guest?.phone ?? null,
+      customerPhone: phone ?? reservation?.phone ?? guest?.phone ?? null,
       deliveryAddress: input.deliveryAddress ?? null,
       serverStaffId: input.serverStaffId ?? auth.staffId,
       partySize: input.partySize,
@@ -203,12 +218,44 @@ export async function updateCheck(ctx: Ctx, id: string, patch: z.infer<typeof ch
   if (check.channel === 'delivery' && (patch.deliveryAddress === null || patch.deliveryAddress === '')) {
     throw new AppError('VALIDATION_ERROR', { details: [{ path: 'deliveryAddress', message: 'Teslimat adresini yazın.' }] });
   }
+  let fromGuest: { customerName?: string; customerPhone?: string | null } = {};
+  if (patch.guestId !== undefined && patch.guestId !== check.guestId) {
+    if (check.pointsRedeemed) throw new AppError('CONFLICT', { message: 'Önce kullanılan puanı kaldırın.' });
+    if (patch.guestId) {
+      const guest = await activeGuest(ctx, patch.guestId);
+      fromGuest = { customerName: guest.name, customerPhone: guest.phone };
+    }
+  }
   const set = {
+    ...fromGuest,
     ...patch,
     ...(patch.customerPhone !== undefined ? { customerPhone: phoneOrFail(patch.customerPhone, 'customerPhone') } : {}),
   };
   if (Object.keys(set).length) await ctx.tx.update(checks).set(set).where(eq(checks.id, id));
   await changed(ctx, check);
+  return getCheck(ctx, id);
+}
+
+export async function redeemPoints(ctx: Ctx, id: string, points: number): Promise<Check> {
+  const check = await lockOpen(ctx, id);
+  if (!check.guestId) throw new AppError('CONFLICT', { message: 'Puan için önce adisyona müşteri seçin.' });
+  // Aynı misafirin iki adisyonunda puan iki kez harcanmasın.
+  await ctx.tx.select({ id: guests.id }).from(guests).where(eq(guests.id, check.guestId)).for('update');
+  const settings = await settingsOf(ctx.tx);
+  if (points) {
+    const available = ((await pointBalances(ctx.tx, [check.guestId])).get(check.guestId) ?? 0) + check.pointsRedeemed;
+    if (points > available) throw invalid('points', `Müşterinin ${available} puanı var.`);
+    const room = check.total + check.pointsRedeemed * check.pointValue - check.paidTotal;
+    if (points * settings.loyaltyPointValue > room) throw invalid('points', 'Puan karşılığı kalan tutarı aşamaz.');
+  }
+  await ctx.tx
+    .update(checks)
+    .set({ pointsRedeemed: points, pointValue: points ? settings.loyaltyPointValue : 0 })
+    .where(eq(checks.id, id));
+  await recomputeTotals(ctx, id);
+  await record(ctx, 'check.points', 'check', id, { points, guestId: check.guestId });
+  await changed(ctx, check);
+  await maybeCloseCheck(ctx, id);
   return getCheck(ctx, id);
 }
 

@@ -17,6 +17,7 @@ import {
   Button, Card, CardTitle, CHART_COLORS, CHART_CONTEXT, chartAxis, chartGrid, ChartTooltip, Donut, EmptyState, ErrorState, HeadStat,
   InnerPanel, ProgressBar, SegmentedControl, Skeleton,
 } from '../../ui';
+import { Customers } from './Customers';
 import { Advanced } from './Advanced';
 import { ChartCard, Legend } from './ChartCard';
 import { changeOf, CHANNEL_LABELS, compact, dayLabel, money } from './format';
@@ -205,6 +206,8 @@ export default function ReportsPage() {
         </ChartCard>
         <ChannelCard channels={channels} previous={prevChannels.data} range={range} />
       </div>
+
+      <Customers from={from} to={to} />
 
       {hasFeature('reports_advanced') ? <Advanced from={from} to={to} /> : <Card><UpgradeScreen feature="reports_advanced" /></Card>}
     </div>

@@ -2,7 +2,7 @@ import { businessDate, WEEKDAY_KEYS, type OpeningHours, type Settings, type Sett
 import { useQuery } from '@tanstack/react-query';
 import {
   Armchair, Bell, Building2, CalendarClock, ChefHat, Clock, Copy, Hash, Hourglass, Landmark, Mail, MapPin, Package, Percent,
-  Phone, Plus, Store, Timer, Trash2, Users, Ban, type LucideIcon,
+  Phone, Plus, Star, Store, Timer, Trash2, Users, Ban, type LucideIcon,
 } from 'lucide-react';
 import { useState, type ComponentProps, type FormEvent, type ReactNode } from 'react';
 import { useSession } from '../../app/session';
@@ -97,12 +97,15 @@ export function TargetsForm({ settings }: { settings: Settings }) {
   const save = useSave();
   const [values, setValues] = useState(() => Object.fromEntries(TARGETS.map((t) => [t.key, settings[t.key]])) as Record<(typeof TARGETS)[number]['key'], number>);
   const [vat, setVat] = useState(settings.defaultVatBp / 100);
-  const dirty = TARGETS.some((t) => values[t.key] !== settings[t.key]) || Math.round(vat * 100) !== settings.defaultVatBp;
+  const [per100, setPer100] = useState(settings.loyaltyPointsPer100);
+  const [worth, setWorth] = useState(settings.loyaltyPointValue / 100);
+  const dirty = TARGETS.some((t) => values[t.key] !== settings[t.key]) || Math.round(vat * 100) !== settings.defaultVatBp
+    || per100 !== settings.loyaltyPointsPer100 || Math.round(worth * 100) !== settings.loyaltyPointValue;
   return (
     <SettingsForm
       id="hedefler" icon={ChefHat} title="Servis hedefleri" description="Mutfak, salon ve adisyonun uyduğu hedefler"
       save={save} dirty={dirty}
-      onSubmit={() => save.mutate({ ...values, defaultVatBp: Math.round(vat * 100) })}
+      onSubmit={() => save.mutate({ ...values, defaultVatBp: Math.round(vat * 100), loyaltyPointsPer100: per100, loyaltyPointValue: Math.round(worth * 100) })}
     >
       {TARGETS.map((t) => (
         <Row key={t.key} icon={t.icon} label={t.label} description={t.hint}>
@@ -111,6 +114,12 @@ export function TargetsForm({ settings }: { settings: Settings }) {
       ))}
       <Row icon={Percent} label="Varsayılan KDV (%)" description="Yeni üründe öneri olarak gelir. Oranı mali müşavirinizle doğrulayın.">
         <NumberStepper label="Varsayılan KDV (%)" min={0} max={100} decimals={2} value={vat} onChange={setVat} />
+      </Row>
+      <Row icon={Star} label="100 TL'ye kazanılan puan" description="Kayıtlı müşterinin adisyonu kapanınca yazılır; 0 puanı kapatır">
+        <NumberStepper label="100 TL'ye kazanılan puan" min={0} max={1000} value={per100} onChange={setPer100} />
+      </Row>
+      <Row icon={Star} label="1 puanın değeri (TL)" description="Puan kullanılırken adisyondan düşülür">
+        <NumberStepper label="1 puanın değeri (TL)" min={0.01} max={1000} step={0.5} decimals={2} value={worth} onChange={setWorth} />
       </Row>
     </SettingsForm>
   );

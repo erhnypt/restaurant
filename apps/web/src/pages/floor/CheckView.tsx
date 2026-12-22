@@ -7,6 +7,7 @@ import { ORDER_META, PAYMENT_LABELS, StatusChip } from '../../features/order-ent
 import { cartTotal, ProductPicker, toItems, type CartLine } from '../../features/order-entry/ProductPicker';
 import { useSeat } from '../../features/order-entry/useSeat';
 import { api } from '../../lib/api';
+import { CustomerCard } from './CustomerCard';
 import { formatMoney, formatTime } from '../../lib/format';
 import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
@@ -52,6 +53,8 @@ function CheckBody({ check, onMoved }: { check: Check; onMoved?: (tableId: strin
         {open && check.billRequestedAt && <Chip tone="late" icon={Receipt}>Hesap istendi</Chip>}
       </div>
 
+      {open && <CustomerCard key={`${check.guestId}:${check.pointsRedeemed}`} check={check} />}
+
       {!check.orders.length && <p className="rounded-inner border border-dashed border-line-strong p-4 text-muted">Henüz sipariş yok. “Sipariş ekle” ile başlayın.</p>}
       {check.orders.map((o) => <OrderBlock key={o.id} order={o} open={open} />)}
 
@@ -67,7 +70,8 @@ function CheckBody({ check, onMoved }: { check: Check; onMoved?: (tableId: strin
 
       <dl className="space-y-1 rounded-inner bg-surface-2 p-3.5">
         <Row label="Ara toplam" value={formatMoney(check.subtotal)} />
-        {check.discount > 0 && <Row label={`İndirim${check.discountReason ? ` (${check.discountReason})` : ''}`} value={`−${formatMoney(check.discount)}`} />}
+        {check.discount - check.pointsDiscount > 0 && <Row label={`İndirim${check.discountReason ? ` (${check.discountReason})` : ''}`} value={`−${formatMoney(check.discount - check.pointsDiscount)}`} />}
+        {check.pointsDiscount > 0 && <Row label={`Puan (${check.pointsRedeemed})`} value={`−${formatMoney(check.pointsDiscount)}`} />}
         <Row label="İçindeki KDV" value={formatMoney(check.taxTotal)} />
         <Row label="Toplam" value={formatMoney(check.total)} strong />
         {check.paidTotal > 0 && <Row label="Ödenen" value={formatMoney(check.paidTotal)} />}
@@ -275,7 +279,8 @@ function Payments({ check }: { check: Check }) {
 }
 
 function DiscountDialog({ check, onClose }: { check: Check; onClose: () => void }) {
-  const [amount, setAmount] = useState<number | null>(check.discount || null);
+  const [amount, setAmount] = useState<number | null>(check.discount - check.pointsDiscount || null);
+  const max = check.subtotal - check.pointsDiscount;
   const [reason, setReason] = useState(check.discountReason ?? '');
   const save = useApiMutation({
     mutationFn: (body: { amount: number; reason?: string }) => api.post(`/checks/${check.id}/discount`, body),
@@ -284,7 +289,7 @@ function DiscountDialog({ check, onClose }: { check: Check; onClose: () => void 
     onSuccess: onClose,
   });
   const lines = check.orders.flatMap((o) => o.items.map((i) => ({ ...i, voided: !!i.voidedAt || o.status === 'cancelled' })));
-  const preview = computeCheckTotals(lines, amount ?? 0);
+  const preview = computeCheckTotals(lines, (amount ?? 0) + check.pointsDiscount);
   return (
     <Dialog
       open
@@ -293,12 +298,12 @@ function DiscountDialog({ check, onClose }: { check: Check; onClose: () => void 
       footer={
         <>
           <Button onClick={onClose}>Vazgeç</Button>
-          <Button variant="primary" loading={save.isPending} disabled={(amount ?? 0) > check.subtotal} onClick={() => save.mutate({ amount: amount ?? 0, reason: reason.trim() || undefined })}>Uygula</Button>
+          <Button variant="primary" loading={save.isPending} disabled={(amount ?? 0) > max} onClick={() => save.mutate({ amount: amount ?? 0, reason: reason.trim() || undefined })}>Uygula</Button>
         </>
       }
     >
       <div className="space-y-3">
-        <Field label="İndirim tutarı" hint={`Yeni toplam: ${formatMoney(preview.total)}`} error={(amount ?? 0) > check.subtotal ? 'Ara toplamı aşamaz.' : undefined}>
+        <Field label="İndirim tutarı" hint={`Yeni toplam: ${formatMoney(preview.total)}`} error={(amount ?? 0) > max ? 'Ara toplamı aşamaz.' : undefined}>
           <MoneyInput value={amount} onChange={setAmount} />
         </Field>
         <Field label="Gerekçe" optional><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>

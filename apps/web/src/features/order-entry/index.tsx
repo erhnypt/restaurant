@@ -1,4 +1,4 @@
-import type { Channel, Check, FloorResponse, Order } from '@sofra/shared';
+import type { Channel, Check, FloorResponse, Guest, Order } from '@sofra/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
@@ -9,26 +9,31 @@ import { formatMoney, formatTime } from '../../lib/format';
 import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
 import { Button, ConfirmDialog, Drawer, Field, Input, NumberStepper, SegmentedControl, Select, Switch, Textarea } from '../../ui';
+import { GuestPicker, type PickedGuest } from './GuestPicker';
 import { CHANNEL_META } from './labels';
 import { cartTotal, ProductPicker, toItems, type CartLine } from './ProductPicker';
 
 export interface NewOrderDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Önceki siparişi tekrarlama: müşteri ve sepet dolu açılır. */
+  initial?: { guest: PickedGuest; lines: CartLine[] };
 }
 
 /** Üst çubuk "Yeni → Sipariş" ve ⌘K bunu açar. */
-export function NewOrderDrawer({ open, onOpenChange }: NewOrderDrawerProps) {
-  const { can } = useSession();
-  const [channel, setChannel] = useState<Channel>(can('floor.read') ? 'dine_in' : 'takeaway');
+export function NewOrderDrawer({ open, onOpenChange, initial }: NewOrderDrawerProps) {
+  const { can, canWrite } = useSession();
+  const [channel, setChannel] = useState<Channel>(can('floor.read') && !initial ? 'dine_in' : 'takeaway');
   const [tableId, setTableId] = useState('');
   const [partySize, setPartySize] = useState(2);
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState(initial?.guest.name ?? '');
+  const [phone, setPhone] = useState(initial?.guest.phone ?? '');
+  const [guest, setGuest] = useState<PickedGuest | null>(initial?.guest ?? null);
+  const [save, setSave] = useState(false);
   const [address, setAddress] = useState('');
   const [note, setNote] = useState('');
   const [rush, setRush] = useState(false);
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const [lines, setLines] = useState<CartLine[]>(initial?.lines ?? []);
   const [error, setError] = useState<string | null>(null);
   /** Açılıp siparişi yazılamayan adisyon: yeniden denemede ikinci kez açılmaz. */
   const [opened, setOpened] = useState<{ id: string; key: string } | null>(null);
@@ -59,13 +64,24 @@ export function NewOrderDrawer({ open, onOpenChange }: NewOrderDrawerProps) {
     if (channel !== 'dine_in' && !name.trim()) return setError('Müşteri adını yazın.');
     if (channel === 'delivery' && !address.trim()) return setError('Teslimat adresini yazın.');
     try {
-      const key = `${channel}:${channel === 'dine_in' ? tableId : name.trim()}`;
+      const key = `${channel}:${channel === 'dine_in' ? tableId : name.trim()}:${guest?.id ?? ''}`;
       let checkId = channel === 'dine_in' ? table?.check?.id : undefined;
       if (!checkId && opened?.key === key) checkId = opened.id;
       if (!checkId) {
+        let guestId = guest?.id;
+        if (!guestId && save && channel !== 'dine_in' && phone.trim()) {
+          try {
+            const created = await api.post<Guest>('/guests', { name: name.trim(), phone: phone.trim() });
+            setGuest(created);
+            guestId = created.id;
+          } catch (err) {
+            // Telefon zaten kayıtlıysa sunucu adisyonu o müşteriye bağlar.
+            if (!(err instanceof ApiError && err.code === 'GUEST_PHONE_TAKEN')) throw err;
+          }
+        }
         const check = await openCheck.mutateAsync(channel === 'dine_in'
-          ? { channel, tableId, partySize, force: force || undefined }
-          : { channel, partySize: 1, customerName: name.trim(), customerPhone: phone.trim() || undefined, deliveryAddress: address.trim() || undefined });
+          ? { channel, tableId, partySize, guestId, force: force || undefined }
+          : { channel, partySize: 1, guestId, customerName: name.trim(), customerPhone: phone.trim() || undefined, deliveryAddress: address.trim() || undefined });
         checkId = check.id;
         setOpened({ id: check.id, key });
       }
@@ -99,6 +115,12 @@ export function NewOrderDrawer({ open, onOpenChange }: NewOrderDrawerProps) {
       <div className="space-y-4">
         <SegmentedControl className="flex" label="Sipariş tipi" value={channel} onValueChange={(v) => setChannel(v as Channel)}
           options={channels.map((c) => ({ ...c, icon: CHANNEL_META[c.value].icon }))} />
+        {can('guests.read') && !(channel === 'dine_in' && table?.check) && (
+          <GuestPicker value={guest} onChange={(g) => {
+            setGuest(g);
+            if (g) { setName(g.name); setPhone(g.phone ?? ''); }
+          }} />
+        )}
         {channel === 'dine_in' ? (
           floor.data && !tables.length ? (
             <p className="text-muted">
@@ -126,6 +148,9 @@ export function NewOrderDrawer({ open, onOpenChange }: NewOrderDrawerProps) {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Müşteri adı"><Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /></Field>
             <Field label="Telefon" optional><Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={25} /></Field>
+            {!guest && canWrite('guests.write') && phone.trim() && (
+              <div className="sm:col-span-2"><Switch label="Misafir defterine kaydet" checked={save} onCheckedChange={setSave} /></div>
+            )}
             {channel === 'delivery' && (
               <Field label="Teslimat adresi" className="sm:col-span-2"><Input value={address} onChange={(e) => setAddress(e.target.value)} maxLength={200} /></Field>
             )}

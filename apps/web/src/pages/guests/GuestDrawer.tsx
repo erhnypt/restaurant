@@ -1,8 +1,11 @@
-import type { Guest, GuestDetail } from '@sofra/shared';
-import { useQuery } from '@tanstack/react-query';
+import type { Guest, GuestDetail, Product } from '@sofra/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Star, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { useSession } from '../../app/session';
+import { NewOrderDrawer } from '../../features/order-entry';
+import type { CartLine } from '../../features/order-entry/ProductPicker';
 import { CHANNEL_META, RESERVATION_META, StatusChip } from '../../features/order-entry/labels';
 import { api } from '../../lib/api';
 import { formatDate, formatDateTime, formatMoney } from '../../lib/format';
@@ -21,6 +24,19 @@ export function GuestDrawer({ id, onClose, onEdit }: { id: string; onClose: () =
     onSuccess: () => setErasing(false),
   });
   const g = guest.data;
+  const client = useQueryClient();
+  const [repeat, setRepeat] = useState<{ guest: GuestDetail; lines: CartLine[] } | null>(null);
+  /** Güncel menü fiyatıyla sepete koyar; menüden kalkan veya tükenen ürün atlanır. */
+  const again = async (guest: GuestDetail, items: GuestDetail['checks'][number]['items']) => {
+    const menu = await client.fetchQuery({ queryKey: qk.menu('products'), queryFn: () => api.get<{ data: Product[] }>('/menu/products') });
+    const lines = items.flatMap((i) => {
+      const p = menu.data.find((x) => x.id === i.productId && x.isActive && !x.soldOut);
+      return p ? [{ productId: p.id, name: p.name, price: p.price, qty: Math.min(100, i.qty) }] : [];
+    });
+    if (!lines.length) return void toast.error('Bu siparişteki ürünler artık satışta değil.');
+    if (lines.length < items.length) toast.info('Satışta olmayan ürünler atlandı.');
+    setRepeat({ guest, lines });
+  };
   return (
     <Drawer open onOpenChange={(o) => !o && onClose()} title={g?.name ?? 'Misafir'}>
       {guest.isPending ? <PageSkeleton /> : guest.isError ? <ErrorState error={guest.error} onRetry={() => void guest.refetch()} /> : g && (
@@ -36,6 +52,7 @@ export function GuestDrawer({ id, onClose, onEdit }: { id: string; onClose: () =
           <div className="grid grid-cols-2 gap-2">
             <StatTile label="Ziyaret" value={g.visits} hint={g.lastVisitAt ? `Son: ${formatDate(g.lastVisitAt)}` : 'Henüz gelmedi'} />
             <StatTile label="Harcama" value={formatMoney(g.totalSpent)} />
+            <StatTile label="Puan" value={g.points} />
           </div>
           <section>
             <h3 className="mb-1 font-bold">Rezervasyonlar</h3>
@@ -55,9 +72,20 @@ export function GuestDrawer({ id, onClose, onEdit }: { id: string; onClose: () =
             {!g.checks.length ? <p className="text-muted">Kayıt yok.</p> : (
               <ul className="divide-y divide-line">
                 {g.checks.map((c) => (
-                  <li key={c.id} className="flex justify-between gap-2 py-2">
-                    <span>#{c.number} · {formatDate(`${c.businessDate}T12:00:00Z`)} · {CHANNEL_META[c.channel].label}</span>
-                    <span className="num font-semibold">{formatMoney(c.total)}</span>
+                  <li key={c.id} className="space-y-1 py-2">
+                    <div className="flex justify-between gap-2">
+                      <span>#{c.number} · {formatDate(`${c.businessDate}T12:00:00Z`)} · {CHANNEL_META[c.channel].label}</span>
+                      <span className="num font-semibold">{formatMoney(c.total)}</span>
+                    </div>
+                    {c.items.length > 0 && <p className="text-13 text-muted">{c.items.map((i) => `${i.qty}× ${i.name}`).join(', ')}</p>}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-13 text-muted">
+                        {[c.pointsEarned && `+${c.pointsEarned} puan`, c.pointsRedeemed && `−${c.pointsRedeemed} puan`].filter(Boolean).join(' · ')}
+                      </span>
+                      {c.items.length > 0 && !g.anonymizedAt && canWrite('orders.create') && (
+                        <Button onClick={() => void again(g, c.items)}>Tekrarla</Button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -71,6 +99,7 @@ export function GuestDrawer({ id, onClose, onEdit }: { id: string; onClose: () =
           )}
         </div>
       )}
+      {repeat && <NewOrderDrawer open initial={repeat} onOpenChange={(o) => !o && setRepeat(null)} />}
       <ConfirmDialog open={erasing} onOpenChange={setErasing} title="Kişisel veriler silinsin mi?" danger confirmLabel="Kalıcı olarak sil" loading={erase.isPending}
         description="Ad, telefon, e-posta, not ve alerji bilgileri geri getirilemez. Tutarlar raporlarda kalır." onConfirm={() => erase.mutate()} />
     </Drawer>

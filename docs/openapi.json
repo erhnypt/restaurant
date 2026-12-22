@@ -205,6 +205,16 @@
             "minimum": 0,
             "maximum": 10000
           },
+          "loyaltyPointsPer100": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "loyaltyPointValue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
           "openingHours": {
             "type": "object",
             "properties": {
@@ -401,6 +411,8 @@
           "coversGoal",
           "defaultReservationMin",
           "defaultVatBp",
+          "loyaltyPointsPer100",
+          "loyaltyPointValue",
           "openingHours",
           "notificationPrefs"
         ]
@@ -1335,6 +1347,16 @@
             "minimum": 0,
             "maximum": 10000
           },
+          "loyaltyPointsPer100": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "loyaltyPointValue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
+          },
           "openingHours": {
             "type": "object",
             "properties": {
@@ -1540,6 +1562,8 @@
           "coversGoal",
           "defaultReservationMin",
           "defaultVatBp",
+          "loyaltyPointsPer100",
+          "loyaltyPointValue",
           "openingHours",
           "notificationPrefs"
         ],
@@ -1638,6 +1662,16 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 10000
+          },
+          "loyaltyPointsPer100": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000
+          },
+          "loyaltyPointValue": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000
           },
           "openingHours": {
             "type": "object",
@@ -1846,6 +1880,8 @@
           "coversGoal",
           "defaultReservationMin",
           "defaultVatBp",
+          "loyaltyPointsPer100",
+          "loyaltyPointValue",
           "openingHours",
           "notificationPrefs"
         ],
@@ -2849,6 +2885,21 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100000000000
+          },
+          "pointsEarned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pointsRedeemed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pointsDiscount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000
           }
         },
         "required": [
@@ -2875,7 +2926,10 @@
           "discountReason",
           "total",
           "taxTotal",
-          "paidTotal"
+          "paidTotal",
+          "pointsEarned",
+          "pointsRedeemed",
+          "pointsDiscount"
         ],
         "additionalProperties": false
       },
@@ -3056,6 +3110,21 @@
             "minimum": 0,
             "maximum": 100000000000
           },
+          "pointsEarned": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pointsRedeemed": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "pointsDiscount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000000
+          },
           "orders": {
             "type": "array",
             "items": {
@@ -3094,6 +3163,9 @@
           "total",
           "taxTotal",
           "paidTotal",
+          "pointsEarned",
+          "pointsRedeemed",
+          "pointsDiscount",
           "orders",
           "payments"
         ],
@@ -3368,6 +3440,11 @@
             "minimum": 0,
             "maximum": 100000000000
           },
+          "points": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
           "lastVisitAt": {
             "anyOf": [
               {
@@ -3394,6 +3471,7 @@
           "createdAt",
           "visits",
           "totalSpent",
+          "points",
           "lastVisitAt"
         ],
         "additionalProperties": false
@@ -3468,6 +3546,11 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100000000000
+          },
+          "points": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
           },
           "lastVisitAt": {
             "anyOf": [
@@ -3562,6 +3645,43 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 100000000000
+                },
+                "pointsEarned": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "pointsRedeemed": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "productId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "qty": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "productId",
+                      "name",
+                      "qty"
+                    ],
+                    "additionalProperties": false
+                  }
                 }
               },
               "required": [
@@ -3570,7 +3690,10 @@
                 "businessDate",
                 "channel",
                 "status",
-                "total"
+                "total",
+                "pointsEarned",
+                "pointsRedeemed",
+                "items"
               ],
               "additionalProperties": false
             }
@@ -3589,6 +3712,7 @@
           "createdAt",
           "visits",
           "totalSpent",
+          "points",
           "lastVisitAt",
           "reservations",
           "checks"
@@ -11918,6 +12042,164 @@
           }
         ],
         "x-permission": "checks.discount",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Check"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR",
+                            "TENANT_REQUIRED",
+                            "TENANT_MISMATCH",
+                            "IDEMPOTENCY_KEY_REQUIRED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "INVALID_REFRESH_TOKEN",
+                            "SUBSCRIPTION_READ_ONLY",
+                            "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
+                            "FORBIDDEN",
+                            "SIGNUP_DISABLED",
+                            "ORIGIN_MISMATCH",
+                            "PLAN_LIMIT_REACHED",
+                            "FEATURE_NOT_IN_PLAN",
+                            "NOT_FOUND",
+                            "TENANT_NOT_FOUND",
+                            "CONFLICT",
+                            "INVALID_TRANSITION",
+                            "TABLE_OCCUPIED",
+                            "TABLE_RESERVED_SOON",
+                            "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
+                            "SHIFT_OVERLAP",
+                            "PRODUCT_SOLD_OUT",
+                            "CHECK_CLOSED",
+                            "CHECK_HAS_ORDERS",
+                            "OVERPAYMENT",
+                            "ORDER_NOT_EDITABLE",
+                            "SLUG_TAKEN",
+                            "EMAIL_TAKEN",
+                            "LAST_OWNER",
+                            "IDEMPOTENCY_KEY_REUSED",
+                            "INVALID_REFERENCE",
+                            "RATE_LIMITED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checks/{id}/points": {
+      "put": {
+        "operationId": "setCheckPoints",
+        "tags": [
+          "checks"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "points": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000000
+                  }
+                },
+                "required": [
+                  "points"
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "header",
+            "name": "x-tenant",
+            "required": false,
+            "description": "İşletme kodu; api.BASE host’unda zorunlu."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web",
+                "android"
+              ]
+            },
+            "in": "header",
+            "name": "x-client",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "x-permission": "checks.pay",
         "responses": {
           "200": {
             "description": "Default Response",
@@ -21134,6 +21416,246 @@
         }
       }
     },
+    "/api/v1/reports/customers": {
+      "get": {
+        "operationId": "getCustomersReport",
+        "tags": [
+          "reports"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "in": "query",
+            "name": "from",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+            },
+            "in": "query",
+            "name": "to",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "header",
+            "name": "x-tenant",
+            "required": false,
+            "description": "İşletme kodu; api.BASE host’unda zorunlu."
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "web",
+                "android"
+              ]
+            },
+            "in": "header",
+            "name": "x-client",
+            "required": false
+          }
+        ],
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          }
+        ],
+        "x-permission": "reports.read",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "guestId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "phone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visits": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "total": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000000
+                          },
+                          "lastDate": {
+                            "type": "string",
+                            "format": "date",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                          },
+                          "points": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "topProducts": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "qty": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "name",
+                                "qty"
+                              ],
+                              "additionalProperties": false
+                            }
+                          }
+                        },
+                        "required": [
+                          "guestId",
+                          "name",
+                          "phone",
+                          "visits",
+                          "total",
+                          "lastDate",
+                          "points",
+                          "topProducts"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "linkedTotal": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000000
+                    },
+                    "unlinkedTotal": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000000
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "linkedTotal",
+                    "unlinkedTotal"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "VALIDATION_ERROR",
+                            "TENANT_REQUIRED",
+                            "TENANT_MISMATCH",
+                            "IDEMPOTENCY_KEY_REQUIRED",
+                            "UNAUTHENTICATED",
+                            "INVALID_CREDENTIALS",
+                            "INVALID_REFRESH_TOKEN",
+                            "SUBSCRIPTION_READ_ONLY",
+                            "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
+                            "FORBIDDEN",
+                            "SIGNUP_DISABLED",
+                            "ORIGIN_MISMATCH",
+                            "PLAN_LIMIT_REACHED",
+                            "FEATURE_NOT_IN_PLAN",
+                            "NOT_FOUND",
+                            "TENANT_NOT_FOUND",
+                            "CONFLICT",
+                            "INVALID_TRANSITION",
+                            "TABLE_OCCUPIED",
+                            "TABLE_RESERVED_SOON",
+                            "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
+                            "SHIFT_OVERLAP",
+                            "PRODUCT_SOLD_OUT",
+                            "CHECK_CLOSED",
+                            "CHECK_HAS_ORDERS",
+                            "OVERPAYMENT",
+                            "ORDER_NOT_EDITABLE",
+                            "SLUG_TAKEN",
+                            "EMAIL_TAKEN",
+                            "LAST_OWNER",
+                            "IDEMPOTENCY_KEY_REUSED",
+                            "INVALID_REFERENCE",
+                            "RATE_LIMITED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {},
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message",
+                        "requestId"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reports/heatmap": {
       "get": {
         "operationId": "getHeatmapReport",
@@ -22283,6 +22805,16 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 10000
+                  },
+                  "loyaltyPointsPer100": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "loyaltyPointValue": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100000
                   },
                   "openingHours": {
                     "type": "object",
