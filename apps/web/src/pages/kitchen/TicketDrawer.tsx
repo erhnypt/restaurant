@@ -1,4 +1,4 @@
-import { canTransitionOrder, type Order, type OrderStatus } from '@sofra/shared';
+import { advancePermission, canTransitionOrder, type Order, type OrderStatus } from '@sofra/shared';
 import { Zap } from 'lucide-react';
 import { ToggleGroup } from 'radix-ui';
 import { useState } from 'react';
@@ -55,7 +55,7 @@ export function TicketDrawer({ order, status, onClose, targetMin = 15 }: {
             onValueChange={(to) => to && status.mutate({ id: order.id, to: to as OrderStatus })}
             className="flex rounded-full bg-surface-2 p-1">
             {STATUSES.map((s) => (
-              <ToggleGroup.Item key={s} value={s} disabled={s !== order.status && !canTransitionOrder(order.status, s, { checkOpen: true })}
+              <ToggleGroup.Item key={s} value={s} disabled={s !== order.status && !(canTransitionOrder(order.status, s, { checkOpen: true }) && canWrite(advancePermission(order.status, s)))}
                 className="min-h-11 min-w-0 flex-1 rounded-full px-1 text-13 font-semibold disabled:text-muted disabled:opacity-50 data-[state=on]:bg-(--segment-on)">
                 {s === 'served' ? 'Servis' : ORDER_META[s].label}
               </ToggleGroup.Item>

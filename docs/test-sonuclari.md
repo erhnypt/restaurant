@@ -81,3 +81,19 @@ Düzeltme sonrası (bulut kopyası): proje testleri 119 + 22 ve tarayıcı testl
 Bilinen sınırlar:
 - Ş-11: eski vardiyaların o günkü ücreti kayıtlı olmadığından geçişte bugünkü ücret yazılır. Personel sayfasındaki tahmini maliyet hâlâ güncel ücretle hesaplanır.
 - Bilgisayardaki çalışan uygulama güncellenmedi.
+
+## Karar maddeleri (onaylanan öneriler uygulandı)
+
+| Kod | Yeni davranış |
+|---|---|
+| Ş-02 | Taşınan masa yalnızca servis edilmiş fiş varsa "Temizlenecek" olur. |
+| Ş-05 | Girilen indirim saklanır (`0003`). Ara toplam küçülünce sınırlanır, büyüyünce geri gelir. |
+| Ş-07 | Satın alma, "Sipariş ver" denmeden teslim alınamaz. |
+| Ş-08 | Servis edilmiş fişte not ve acil bilgisi değiştirilemez. |
+| Ş-10 | Hesap aynı. Etiketler: "Misafir (açık masalar dahil)" ve "Misafir (kapanan adisyonlar)". |
+| Ş-12 | Ürün listesinin altında ürün cirosu, indirim ve net gösterilir. |
+| Ş-15 | "Başla" ve "Hazır": mutfak, yönetici, sahip. "Servis et": garson, kasa, yönetici, sahip. |
+
+Ş-15 sınırı: içecekleri garson hazırlayan işletmede garson bar fişini başlatamaz.
+
+Son sonuçlar (bulut kopyası): proje testleri 122 + 22 ve tarayıcı testleri 18/18 geçti. Senaryolarda API 116 geçti, 0 kaldı, 4 koşulmadı; İşletme planında 14/14; ekran 17/17. Bu bölümdeki değişiklikler bilgisayardaki uygulamada henüz yok. `test-senaryolari.md` testlerden önceki beklentileri gösterir.

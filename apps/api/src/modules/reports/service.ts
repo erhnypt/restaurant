@@ -168,7 +168,11 @@ export const products = (t: TenantContext, a: AuthContext, from: string, to: str
       where c.status = 'closed' and c.business_date between ${from} and ${to}
       group by i.product_id, p.name
       order by revenue desc, p.name`);
+    const { rows: off } = await tx.execute<{ discount: string }>(sql`
+      select coalesce(sum(discount), 0)::bigint as discount
+      from checks where status = 'closed' and business_date between ${from} and ${to}`);
     return {
+      discount: Number(off[0]!.discount),
       data: rows.map((r) => ({
         productId: r.id,
         name: r.name,

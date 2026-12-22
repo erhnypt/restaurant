@@ -136,7 +136,8 @@ describe('servis akışı', () => {
 
     const other = await makeTable(w);
     expect((await ok(w, 'POST', `/checks/${check.id}/move`, { tableId: other.id })).tableId).toBe(other.id);
-    expect((await floorTable(table.id)).status).toBe('cleaning');
+    // Servis yapılmadan taşınan masa temizlik istemez.
+    expect((await floorTable(table.id)).status).toBe('free');
 
     const key = crypto.randomUUID();
     const send = () =>

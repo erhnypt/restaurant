@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core';
-import type { Order, OrderStatus } from '@sofra/shared';
+import { advancePermission, type Order, type OrderStatus } from '@sofra/shared';
 import { Bell, Check, Ellipsis, Flame, GripVertical, Timer as TimerIcon, TriangleAlert, Zap, type LucideIcon } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSession } from '../../app/session';
@@ -72,7 +72,7 @@ export function TicketMenu({ order, onOpen, onMove }: { order: Order; onOpen: ()
   });
   const prev = PREV[order.status];
   const items: MenuItem[] = [{ label: 'Fişi aç', onSelect: onOpen }];
-  if (prev && canWrite('orders.advance')) items.push({ label: 'Bir adım geri al', onSelect: () => onMove(prev) });
+  if (prev && canWrite(advancePermission(order.status, prev))) items.push({ label: 'Bir adım geri al', onSelect: () => onMove(prev) });
   if (canWrite('orders.create') && order.status !== 'served') {
     items.push({ label: order.isRush ? 'Acil işaretini kaldır' : 'Acil yap', onSelect: () => rush.mutate(!order.isRush) });
   }
@@ -140,7 +140,7 @@ export function Ticket({ order, targetMin, station, onOpen, onMove, dragHandle, 
             <span className="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-13 font-semibold">
               <Check aria-hidden className="size-3.5" />Servis edildi
             </span>
-          ) : next && canWrite('orders.advance') && (
+          ) : next && canWrite(advancePermission(order.status, next.to)) && (
             <Button variant={next.variant} className="ml-auto" icon={<next.icon aria-hidden className="size-4" />} onClick={() => onMove(next.to)}>
               {next.label}
             </Button>
@@ -153,12 +153,14 @@ export function Ticket({ order, targetMin, station, onOpen, onMove, dragHandle, 
 
 export function DraggableTicket(props: Omit<Parameters<typeof Ticket>[0], 'dragHandle' | 'overlay'>) {
   const { canWrite } = useSession();
-  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: props.order.id, disabled: !canWrite('orders.advance') });
+  const { status } = props.order;
+  const movable = [NEXT[status]?.to, PREV[status]].some((to) => to && canWrite(advancePermission(status, to)));
+  const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id: props.order.id, disabled: !movable });
   return (
     <li ref={setNodeRef} className={cn(isDragging && 'opacity-40')}>
       <Ticket
         {...props}
-        dragHandle={canWrite('orders.advance') && (
+        dragHandle={movable && (
           <button type="button" aria-label={`#${props.order.number} fişini sürükle`} className="relative -ml-1 hidden size-7 after:absolute after:-inset-2 shrink-0 cursor-grab touch-none place-items-center text-muted md:grid" {...listeners} {...attributes}>
             <GripVertical className="size-4" />
           </button>

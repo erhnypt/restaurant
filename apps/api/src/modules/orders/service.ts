@@ -168,6 +168,7 @@ async function lockOrder(ctx: Ctx, id: string): Promise<{ order: OrderRow; check
 export async function updateOrder(ctx: Ctx, id: string, patch: { isRush?: boolean; note?: string | null }): Promise<Order> {
   const { order, checkOpen } = await lockOrder(ctx, id);
   if (!checkOpen) throw new AppError('CHECK_CLOSED');
+  if (order.status === 'served') throw new AppError('CONFLICT', { message: 'Servis edilmiş fiş değiştirilemez.' });
   if (Object.keys(patch).length) await ctx.tx.update(orders).set(patch).where(eq(orders.id, id));
   await changed(ctx, id, order.checkId);
   return getOrder(ctx, id);

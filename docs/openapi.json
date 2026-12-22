@@ -1940,6 +1940,8 @@
                 "orders.read",
                 "orders.create",
                 "orders.advance",
+                "orders.prepare",
+                "orders.serve",
                 "orders.void",
                 "checks.pay",
                 "checks.discount",
@@ -21662,10 +21664,16 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "discount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000000
                     }
                   },
                   "required": [
-                    "data"
+                    "data",
+                    "discount"
                   ],
                   "additionalProperties": false
                 }

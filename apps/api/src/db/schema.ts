@@ -407,6 +407,8 @@ export const checks = pgTable('checks', {
   closedAt: ts('closed_at'),
   subtotal: money('subtotal').notNull().default(0),
   discount: money('discount').notNull().default(0),
+  /** Girilen indirim; `discount` bunun ara toplamla sınırlanmış hâlidir. */
+  discountRequested: money('discount_requested').notNull().default(0),
   discountReason: text('discount_reason'),
   total: money('total').notNull().default(0),
   taxTotal: money('tax_total').notNull().default(0),

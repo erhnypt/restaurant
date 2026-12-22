@@ -60,4 +60,39 @@ describe('senaryo testlerinde bulunan hataların düzeltmeleri', () => {
       Number((await ownerQuery<{ hourly_wage: string }>('select hourly_wage from shifts where id = $1', [id]))[0]!.hourly_wage);
     expect([await wage(past.id), await wage(future.id)]).toEqual([15_000, 30_000]);
   });
+
+  it('mutfak servis edemez, garson pişirmeye başlatamaz', async () => {
+    const { order } = await seated((productId) => [{ productId, qty: 1 }]);
+    const move = (who: 'waiter' | 'kitchen', to: string) => call(w, w[who], 'POST', `/orders/${order.id}/status`, { to });
+    expect((await move('waiter', 'preparing')).status).toBe(403);
+    expect((await move('kitchen', 'preparing')).status).toBe(200);
+    expect((await move('kitchen', 'ready')).status).toBe(200);
+    expect((await move('kitchen', 'served')).status).toBe(403);
+    expect((await move('waiter', 'served')).status).toBe(200);
+    expect((await call(w, w.owner, 'PATCH', `/orders/${order.id}`, { note: 'geç' })).status).toBe(409);
+  });
+
+  it('küçülen indirim kalem eklenince geri gelir ve ürün raporunda ayrıca görünür', async () => {
+    const { check, order, product } = await seated((productId) => [{ productId, qty: 1 }, { productId, qty: 1 }]);
+    await ok(w, 'POST', `/checks/${check.id}/discount`, { amount: 15_000, reason: 'söz' });
+    await ok(w, 'DELETE', `/orders/${order.id}/items/${order.items[0].id}`);
+    expect((await ok(w, 'GET', `/checks/${check.id}`)).discount).toBe(10_000);
+    const again = await ok(w, 'POST', `/orders/${order.id}/items`, { items: [{ productId: product.id, qty: 1 }] });
+    expect(again.status).toBe('new');
+    expect((await ok(w, 'GET', `/checks/${check.id}`)).discount).toBe(15_000);
+  });
+
+  it('taslak satın alma teslim alınamaz; servissiz taşınan masa temizlenecek olmaz', async () => {
+    const { ingredient, check, order } = await seated((productId) => [{ productId, qty: 1 }]);
+    const supplier = await ok(w, 'POST', '/inventory/suppliers', { name: 'Kasap' });
+    const po = await ok(w, 'POST', '/purchase-orders', {
+      supplierId: supplier.id, items: [{ ingredientId: ingredient.id, qty: 1, unitCost: 5000 }],
+    });
+    expect((await call(w, w.owner, 'POST', `/purchase-orders/${po.id}/receive`)).status).toBe(409);
+    expect(order.status).toBe('new');
+    const to = await makeTable(w);
+    await ok(w, 'POST', `/checks/${check.id}/move`, { tableId: to.id });
+    const floor = await ok(w, 'GET', '/floor');
+    expect(floor.tables.find((t: { id: string }) => t.id === check.tableId).status).toBe('free');
+  });
 });

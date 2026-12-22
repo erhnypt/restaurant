@@ -274,7 +274,11 @@ export async function moveCheck(ctx: Ctx, id: string, body: { tableId: string; f
 
   await tx.update(checks).set({ tableId: body.tableId }).where(eq(checks.id, id));
   await tx.update(diningTables).set({ needsCleaning: false }).where(eq(diningTables.id, body.tableId));
-  const [served] = await tx.select({ id: orders.id }).from(orders).where(eq(orders.checkId, id)).limit(1);
+  const [served] = await tx
+    .select({ id: orders.id })
+    .from(orders)
+    .where(and(eq(orders.checkId, id), eq(orders.status, 'served')))
+    .limit(1);
   if (served && check.tableId) {
     await tx.update(diningTables).set({ needsCleaning: true }).where(eq(diningTables.id, check.tableId));
   }

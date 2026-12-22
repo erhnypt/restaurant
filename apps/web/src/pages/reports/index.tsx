@@ -129,7 +129,7 @@ export default function ReportsPage() {
           badge={change === null ? undefined : signed(change)}
           badgeTone={change !== null && change < 0 ? 'preparing' : 'ready'}
         />
-        <HeadStat icon={Users} value={s ? formatNumber(s.covers) : '—'} label="Ağırlanan misafir" />
+        <HeadStat icon={Users} value={s ? formatNumber(s.covers) : '—'} label="Misafir (kapanan adisyonlar)" />
         <HeadStat icon={ReceiptText} value={s ? <span title={formatMoney(s.avgPerCover)}>{money(s.avgPerCover)}</span> : '—'} label="Kişi başı (salon)" />
       </PageStats>
       <PageActions>

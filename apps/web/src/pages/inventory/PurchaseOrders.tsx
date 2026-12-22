@@ -193,7 +193,7 @@ export function PurchaseOrders({ ingredients, suppliers }: { ingredients: Ingred
                         <Button loading={order.isPending && order.variables === po.id} onClick={() => order.mutate(po.id)}>Sipariş ver</Button>
                       </>
                     )}
-                    <Button variant="primary" onClick={() => setMode({ kind: 'receive', po })}>Teslim al</Button>
+                    {po.status === 'ordered' && <Button variant="primary" onClick={() => setMode({ kind: 'receive', po })}>Teslim al</Button>}
                   </>
                 )}
               </div>

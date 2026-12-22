@@ -37,7 +37,7 @@ export const primeCostReportResponse = z.object({
 });
 export const productsReportResponse = listOf(
   z.object({ productId: zId, name: z.string(), qty: z.int(), revenue: zMoney, foodCost: zMoney, margin: z.int() }),
-);
+).extend({ discount: zMoney });
 
 export const exportQuery = withDayRange(z.object({ from: zDay.optional(), to: zDay.optional() }));
 /** text/csv; UTF-8 BOM, ';' ayraç. */

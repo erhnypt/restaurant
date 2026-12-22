@@ -1,4 +1,4 @@
-import type { Order, OrderBoardResponse, Overview } from '@sofra/shared';
+import { advancePermission, type Order, type OrderBoardResponse, type Overview } from '@sofra/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, ConciergeBell, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -73,7 +73,7 @@ export function Pass({ data, className }: { data: Overview; className?: string }
                       <p className="num text-xl font-bold">{money(orderTotal(o))}</p>
                       <p className="mt-0.5 w-fit rounded-full bg-surface-2 px-2.5 py-0.5 text-13 font-semibold">{ORDER_META[o.status].label} · {itemCount(o)} kalem</p>
                     </div>
-                    {canWrite('orders.advance') && (
+                    {canWrite(advancePermission(o.status, next.to)) && (
                       <button type="button" aria-label={`${next.label} · #${o.number}`} title={next.label} onClick={() => status.mutate({ id: o.id, to: next.to })}
                         className={cn('hit grid size-[42px] shrink-0 place-items-center rounded-full shadow-tile', next.variant === 'dark' ? 'bg-ink-dark text-white' : 'bg-white text-ink-navy')}>
                         <next.icon aria-hidden className="size-4.5" />

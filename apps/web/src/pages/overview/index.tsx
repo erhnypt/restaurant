@@ -26,7 +26,7 @@ export default function OverviewPage() {
       <PageStats>
         <HeadStat icon={Banknote} value={<span title={formatMoney(data.revenue)}>{money(data.revenue)}</span>} label="Günlük ciro"
           badge={change && <>{change.text}<span className="sr-only"> geçen haftaya göre</span></>} badgeTone={change?.up ? 'ready' : 'preparing'} />
-        <HeadStat icon={UsersRound} value={data.covers} label={`Misafir · hedef ${data.coversGoal}`} />
+        <HeadStat icon={UsersRound} value={data.covers} label={`Misafir (açık masalar dahil) · hedef ${data.coversGoal}`} />
         <HeadStat icon={UserRound} value={<span title={formatMoney(data.avgPerCover)}>{money(data.avgPerCover)}</span>} label="Kişi başı" />
       </PageStats>
       {floor.data && !floor.data.tables.length && <Onboarding />}

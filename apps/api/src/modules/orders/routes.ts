@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
-import {
+import { advancePermission,
   idParams, orderBoardQuery, orderBoardResponse, orderItemDeleteQuery, orderItemParams, orderItemsAddBody,
   orderListQuery, orderListResponse, orderSchema, orderStatusBody, orderUpdateBody,
 } from '@sofra/shared';
@@ -99,6 +99,9 @@ export default async function routes(app: App): Promise<void> {
         if (req.body.to === 'cancelled') {
           await getOrder(ctx, req.params.id); // 404 izin denetiminden önce
           assertPermission(req, 'orders.void');
+        } else {
+          const { status } = await getOrder(ctx, req.params.id);
+          assertPermission(req, advancePermission(status, req.body.to));
         }
         return setOrderStatus(ctx, req.params.id, req.body);
       }),

@@ -346,7 +346,7 @@ export default async function routes(app: App): Promise<void> {
     },
     (req) =>
       inTenant(req, async (ctx) => {
-        const po = await lockPo(ctx, req.params.id, ['draft', 'ordered']);
+        const po = await lockPo(ctx, req.params.id, ['ordered']);
         const actual = req.body?.items;
         if (actual) await replaceItems(ctx, po.id, actual);
         const items = actual ?? (await ctx.tx.select().from(purchaseOrderItems).where(eq(purchaseOrderItems.purchaseOrderId, po.id)));

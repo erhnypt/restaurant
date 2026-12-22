@@ -13,7 +13,10 @@ export const PERMISSION_ROLES = {
   'overview.read': OMCW,
   'orders.read': ALL,
   'orders.create': OMCW,
+  /** Durum ucuna giriş; hangi adımın kime açık olduğu `advancePermission`dadır. */
   'orders.advance': ALL,
+  'orders.prepare': OMK,
+  'orders.serve': OMCW,
   'orders.void': OMC,
   'checks.pay': OMC,
   'checks.discount': OM,
@@ -56,4 +59,9 @@ export function permissionsFor(role: Role): Permission[] {
 export function canManageUser(actor: Role, target: Role): boolean {
   if (!can(actor, 'users.manage')) return false;
   return actor === 'owner' || target !== 'owner';
+}
+
+/** Servis etme (ve geri alma) salonun, diğer adımlar mutfağın işidir. İptal ayrıca `orders.void` ister. */
+export function advancePermission(from: string, to: string): Permission {
+  return from === 'served' || to === 'served' ? 'orders.serve' : 'orders.prepare';
 }

@@ -129,6 +129,7 @@ describe('raporlar', () => {
     });
     expect(await get(`/reports/products?${range}`)).toEqual({
       data: [{ productId: product, name: 'Güveç', qty: 7, revenue: 38500, foodCost: 14000, margin: 21000 }],
+      discount: 0,
     });
   });
 

@@ -1,5 +1,5 @@
 import { DndContext, DragOverlay, KeyboardSensor, PointerSensor, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { canTransitionOrder, type Order, type OrderBoardResponse, type OrderStatus } from '@sofra/shared';
+import { advancePermission, canTransitionOrder, type Order, type OrderBoardResponse, type OrderStatus } from '@sofra/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ChefHat, Clock, ConciergeBell, Plus, ReceiptText, Timer as TimerIcon, TriangleAlert, UtensilsCrossed } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
@@ -71,6 +71,7 @@ export default function KitchenPage() {
     const to = over?.id as OrderStatus | undefined;
     if (!order || !to || to === order.status) return;
     if (!canTransitionOrder(order.status, to, { checkOpen: true })) return void toast.error('Fiş tek adım ilerletilebilir veya geri alınabilir.');
+    if (!canWrite(advancePermission(order.status, to))) return void toast.error('Bu adım için yetkiniz yok.');
     move(order, to);
   };
   const card = (o: Order) => ({ order: o, targetMin, station, onOpen: () => setOpenId(o.id), onMove: (to: OrderStatus) => move(o, to) });
@@ -133,7 +134,7 @@ export default function KitchenPage() {
                 header: 'İşlem',
                 cell: (o) => {
                   const next = NEXT[o.status];
-                  return next && canWrite('orders.advance') ? (
+                  return next && canWrite(advancePermission(o.status, next.to)) ? (
                     <Button onClick={(e) => { e.stopPropagation(); move(o, next.to); }}>{next.label}</Button>
                   ) : null;
                 },

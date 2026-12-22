@@ -178,6 +178,7 @@ function ProductLists({ from, to }: { from: string; to: string }) {
   if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => void q.refetch()} /></Card>;
   const rows = [...q.data.data].sort((a, b) => b.revenue - a.revenue);
   const least = [...rows].reverse().slice(0, Math.min(5, Math.max(0, rows.length - 5)));
+  const gross = rows.reduce((sum, p) => sum + p.revenue, 0);
   const categoryName = new Map(categories.data?.data.map((c) => [c.id, c.name]));
   const categoryOf = new Map(menu.data?.data.map((p) => [p.id, categoryName.get(p.categoryId)]));
   const card = (title: string, list: typeof rows, tone: 'peach' | 'butter') => (
@@ -212,6 +213,11 @@ function ProductLists({ from, to }: { from: string; to: string }) {
     <div className="grid gap-4 lg:grid-cols-2">
       {card('En çok satanlar', rows.slice(0, 5), 'peach')}
       {card('En az satanlar', least, 'butter')}
+      {q.data.discount > 0 && (
+        <p className="text-13 text-muted lg:col-span-2">
+          Ürün cirosu {money(gross)} · İndirim −{money(q.data.discount)} · <span className="font-semibold text-text">Net {money(gross - q.data.discount)}</span>
+        </p>
+      )}
     </div>
   );
 }

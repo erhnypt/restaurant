@@ -305,7 +305,7 @@ await scenario('RAP-06', 'Genel Bakış ile raporun tutarlılığı', async () =
   const o1 = await owner.get('/overview'); const r1 = await owner.get(`/reports/sales?${reportRange}`);
   note(`açık adisyon varken: Genel Bakış misafir ${o1.covers}, rapor misafir ${r1.covers}; ciro ${o1.revenue / 100} / ${r1.total / 100}`);
   eq(o1.revenue, r1.total, 'açıkken ciro iki ekranda aynı');
-  eq(o1.covers, r1.covers, 'açıkken misafir sayısı iki ekranda aynı (Ş-10)');
+  check(o1.covers >= r1.covers + 2, 'Genel Bakış açık masadaki misafiri de sayar (Ş-10: ekranda etiketli)');
   await settle(c.id);
   const o2 = await owner.get('/overview'); const r2 = await owner.get(`/reports/sales?${reportRange}`);
   eq([o2.revenue, o2.covers], [r2.total, r2.covers], 'kapanınca iki ekran aynı');
@@ -472,9 +472,7 @@ async function rest() {
     eq([moved.number, moved.total, moved.tableLabel], [a.number, TL(280), 'T2'], 'taşınan adisyon');
     eq(moved.orders[0].tableLabel, 'T2', 'fişte masa');
     const s2 = (await floorTable('S2')).status;
-    eq(s2, 'cleaning', 'S2 durumu (senaryodaki beklenti)');
-    note('Ş-02: servis edilmemiş fiş olduğu halde eski masa "Temizlenecek" oluyor');
-    await clean('S2'); await settle(a.id); await settle(b.id);
+    eq(s2, 'free', 'servis yapılmadan boşalan masa (Ş-02)'); await settle(a.id); await settle(b.id);
   });
   await scenario('MAS-03', 'Bekleme listesinden oturtma', async () => {
     const count = async () => (await list('/waitlist?status=waiting')).length;
@@ -626,7 +624,7 @@ async function rest() {
   await scenario('MTF-01', 'Fişin uçtan uca ilerlemesi', async () => {
     const { c, o } = await ticket([item('Izgara Köfte')]);
     for (const [to, field] of [['preparing', 'startedAt'], ['ready', 'readyAt'], ['served', 'servedAt']]) {
-      const r = await advance(U.mutfak1, o.id, to); eq([r.body.status, !!r.body[field]], [to, true], to);
+      const r = await advance(to === 'served' ? U.garson1 : U.mutfak1, o.id, to); eq([r.body.status, !!r.body[field]], [to, true], to);
     }
     await settle(c.id);
   });
@@ -794,13 +792,15 @@ async function rest() {
     eq([p.total, p.status], [TL(2800), 'draft'], 'tutar / durum');
     D.po = p;
     eq(await stock('Dana kıyma'), 2, 'yoldayken stok değişmez');
+    check((await owner.req('POST', `/purchase-orders/${p.id}/receive`, {})).status === 409, 'taslak teslim alınamaz (Ş-07)');
+    await owner.post(`/purchase-orders/${p.id}/order`, {});
     const r = await owner.post(`/purchase-orders/${p.id}/receive`, {});
-    note('taslak sipariş "Sipariş ver" adımı olmadan teslim alınabildi (Ş-07)');
     eq([r.status, await stock('Dana kıyma'), await stock('Tavuk göğsü')], ['received', 7, 3], 'teslim');
   });
   await scenario('STK-14', 'Eksik ve farklı fiyatlı teslim alma', async () => {
     await prepare({ 'Tavuk göğsü': 8 }); await setCost('Tavuk göğsü', 200);
     const p = await po('Anadolu Et', [['Tavuk göğsü', 10, 210]]);
+    await owner.post(`/purchase-orders/${p.id}/order`, {});
     const r = await owner.post(`/purchase-orders/${p.id}/receive`, { items: [{ ingredientId: D.ing['Tavuk göğsü'], qty: 8, unitCost: TL(220) }] });
     eq([await stock('Tavuk göğsü'), await cost('Tavuk göğsü'), r.status], [16, TL(210), 'received'], 'stok / maliyet / durum');
     await setCost('Tavuk göğsü', 200);

@@ -134,7 +134,7 @@ function OrderBlock({ order, open }: { order: Order; open: boolean }) {
         <StatusChip meta={ORDER_META[order.status]} />
         {order.isRush && <Chip tone="late" icon={Zap}>Acil</Chip>}
         <span className="text-13 text-muted">{formatTime(order.createdAt)}</span>
-        {open && order.status === 'ready' && canWrite('orders.advance') && (
+        {open && order.status === 'ready' && canWrite('orders.serve') && (
           <Button variant="primary" className="ml-auto" loading={serve.isPending} onClick={() => serve.mutate()}>Servis edildi</Button>
         )}
       </header>

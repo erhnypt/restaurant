@@ -20,7 +20,7 @@ export async function recomputeTotals(ctx: Ctx, checkId: string, discount?: numb
     .from(orderItems)
     .innerJoin(orders, eq(orders.id, orderItems.orderId))
     .where(and(eq(orders.checkId, checkId), ne(orders.status, 'cancelled'), isNull(orderItems.voidedAt)));
-  const totals = computeCheckTotals(lines, discount ?? check.discount);
+  const totals = computeCheckTotals(lines, discount ?? check.discountRequested);
   if (totals.total < check.paidTotal) {
     throw new AppError('CONFLICT', { message: 'Toplam, alınan ödemenin altına düşüyor. Önce ödemeyi iptal edin.' });
   }
@@ -29,6 +29,7 @@ export async function recomputeTotals(ctx: Ctx, checkId: string, discount?: numb
     .set({
       subtotal: totals.subtotal,
       discount: totals.discount,
+      discountRequested: discount ?? check.discountRequested,
       total: totals.total,
       taxTotal: totals.taxTotal,
     })
