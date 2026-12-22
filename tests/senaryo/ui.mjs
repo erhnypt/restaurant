@@ -1,6 +1,7 @@
 /* global document, window */
 // Ekran davranışı gerektiren senaryolar. api.mjs (MODE=full) aynı işletmede koşulduktan sonra çalıştırın.
 //   SLUG=sultan OWNER_EMAIL=... OWNER_PASSWORD=... node tests/senaryo/ui.mjs
+// HEADED=1 pencereyi gösterir. Dikkat: işletmedeki TÜM açık adisyonları ödenmiş sayıp kapatır; yalnızca deneme verisinde koşun.
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 import { PORT, PASSWORD, Session, results, check, eq, note, scenario } from './lib.mjs';
@@ -12,7 +13,7 @@ try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
 const SLUG = process.env.SLUG || 'sultan';
 const URL_ = (path = '/', sub = SLUG) => `http://${sub}.localhost:${PORT}${path}`;
 const email = (k) => `${k}@${SLUG}.test`;
-const browser = await pw.chromium.launch(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {});
+const browser = await pw.chromium.launch({ channel: process.env.CHANNEL || undefined, headless: !process.env.HEADED });
 const owner = await new Session(SLUG, process.env.OWNER_EMAIL, process.env.OWNER_PASSWORD).login();
 
 const pages = {};
@@ -52,7 +53,14 @@ async function closeCheck(id) {
 const closeAll = async () => { for (const c of await openChecks()) await closeCheck(c.id); };
 async function openDrawer(page, label) {
   await page.goto(URL_('/salon'));
-  await page.getByTestId(`table-${label}`).locator('visible=true').first().click();
+  // Salon ilk bölümü açar; masa başka bölümdeyse (masaüstünde) o sekmeye geç.
+  const target = page.getByTestId(`table-${label}`).locator('visible=true').first();
+  if (!(await seen(target, 3000))) {
+    const { sectionId } = (await owner.get('/tables')).data.find((t) => t.label === label);
+    const { name } = (await owner.get('/sections')).data.find((s) => s.id === sectionId);
+    await page.getByRole('radio', { name, exact: true }).click();
+  }
+  await target.click();
   return page.getByRole('dialog', { name: `Masa ${label}` });
 }
 await closeAll();
@@ -181,6 +189,7 @@ await scenario('UI SNR-06', 'Telefon görünümü (390 px)', async () => {
   }
   await closeAll();
 });
+await closeAll(); // önceki senaryo yarıda kaldıysa masa dolu kalmasın
 await scenario('UI MTF-04', 'Mutfak istasyon filtresi ekranı', async () => {
   const c = await owner.post('/checks', { channel: 'dine_in', tableId: await table('S1'), partySize: 1, force: true });
   await owner.post(`/checks/${c.id}/orders`, { items: [{ productId: await product('Adana Kebap'), qty: 1 }, { productId: await product('Çoban Salata'), qty: 1 }] });
@@ -213,6 +222,7 @@ await scenario('UI KUR-04', 'Plan dışı özellik ekranı', async () => {
   await p.goto(URL_('/raporlar')); await settled(p);
   check(await seen(p.getByText(/planınızda yok|Planınızda yok|İşletme planı/i)), 'Profesyonel planda gelişmiş raporlar kilitli görünür');
 });
+await closeAll(); // önceki senaryo yarıda kaldıysa masa dolu kalmasın
 await scenario('UI Ş-13', 'Rezervasyon oturtma listesinde dolu masalar görünmemeli', async () => {
   const c = await owner.post('/checks', { channel: 'dine_in', tableId: await table('S1'), partySize: 1, force: true });
   const name = `Liste Deneme ${Date.now() % 10000}`;
