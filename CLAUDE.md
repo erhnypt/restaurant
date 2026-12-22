@@ -1,0 +1,107 @@
+# Sofra — çok kiracılı restoran yönetimi (SaaS)
+
+Sözleşme: `docs/02-mimari-plan.md` (bölüm 0-6). Envanter: `docs/01-tarama-raporu.md`.
+
+## Komutlar
+
+    npm ci
+    npm run db:setup      # PG16 cluster + roller + DB (idempotent; uzak PG için PGADMIN_URL)
+    npm run db:migrate
+    npm run db:seed       # P3 ekleyecek
+    npm run dev           # API :3000, web :5173  →  http://{slug}.localhost:5173
+    npm run typecheck && npm run lint && npm test && npm run build
+    npm run openapi       # docs/openapi.json; değişiklik commit'lenir
+    npm run test:e2e -- <paket>   # portlar: API_PORT / WEB_PORT
+
+Paket portları: P2 3002, P3 3003, P4 3004/5174, P5 3005/5175, P6 3006/5176.
+
+## Kurallar
+
+- Arayüz metni Türkçe, kod İngilizce. Referansın kodu, metni, adı, rengi kullanılmaz.
+- `package.json`/lockfile, `packages/shared`, `migrations/0001_init.sql`, `apps/api/src/{app,config,db,plugins,lib,types}`,
+  `apps/api/test/{helpers,isolation}` P1'indir; eksik bir şey varsa değiştirmeyin, bildirin.
+- TypeScript `~5.9`, Playwright `1.63.0` (`playwright install` çalıştırmayın).
+- `@sofra/shared` build edilmez; kaynak TS olarak import edilir (`import { ... } from '@sofra/shared'`).
+- Para kuruş `number`; yanıtlarda zaman ISO metni (`iso(date)`), gün `YYYY-MM-DD`.
+
+## API modülü yazmak
+
+`apps/api/src/modules/<ad>/{routes,service}.ts`. `routes.ts` zaten `app.ts`'e `/api/v1` önekiyle kayıtlı.
+
+```ts
+import { idParams, orderCreateBody, orderSchema } from '@sofra/shared';
+import { runIdempotent } from '../../plugins/idempotency';
+import { requireAuth, requireTenant, type App } from '../../types';
+
+export default async function routes(app: App): Promise<void> {
+  app.post('/checks/:id/orders', {
+    config: { permission: 'orders.create', idempotent: true },
+    schema: { operationId: 'createOrder', tags: ['orders'], params: idParams, body: orderCreateBody, response: { 201: orderSchema } },
+  }, (req, reply) => runIdempotent(req, reply, 201, async (tx) => {
+    const tenant = requireTenant(req);
+    // ... yalnızca tx kullan; notify(tx, tenant.id, 'orders', id); audit(tx, {...})
+    return body;
+  }));
+}
+```
+
+- `config`: `permission` (veya `'authenticated'`) **ya da** `public: true`; `platform: true` (yalnızca `/platform/*`,
+  `admin.` host, `sofra_pat` çerezi; giriş ucu `platform + public`); `tenant: false` (host'tan bağımsız public);
+  `idempotent: true`; `feature: 'inventory'|'staff'|'reports_advanced'`; `rateLimit` (`plugins/rateLimit.ts`).
+  Eksikse uygulama açılmaz. `operationId`, `tags`, `response` zorunlu. 204 için `response: { 204: noContent }`.
+- DB: kiracı kodu yalnızca `withTenant(tenantId, userId, tx => ...)`. `withPlatform` yalnızca platform/public/jobs/cli.
+  `insert` sırasında `tenantId` verin; `id` uuid v7 otomatik. `updated_at` tetikleyiciyle güncellenir.
+- Sorgularda `tenant_id` filtresine güvenlik için gerek yok (RLS), ama **jobs/platform kodunda gerekir**.
+- `tx.execute(sql...)` ham sorguda timestamptz metin döner; Drizzle `select` `Date` döner.
+- `:id` rotalarında önce kaydın varlığını denetleyin (`found(row)` → 404); iş kuralı (409/422) sonra.
+  `test/isolation` tüm `:param` kiracı rotalarını otomatik gezip başka kiracının kimliğiyle 404 bekler.
+- Hata: `throw new AppError('TABLE_OCCUPIED')` (kodlar `shared/errors.ts`). Bilinen kısıt ihlalleri
+  (masa dolu, rezervasyon/vardiya çakışması, e-posta, slug) otomatik 409'a çevrilir.
+- Abonelik kapısı (402) otomatik: `/auth`, `/me`, `/subscription`, `/exports` hariç.
+  `feature` rota hangi yöntem olursa olsun engeller: veri okunabilir kalacaksa yalnızca yazma rotalarına koyun.
+- Plan sınırı: `assertWithinPlanLimit(tenant, 'users'|'tables', mevcutSayı)`.
+- Olay: `notify(tx, tenantId, topic, id)`. `'subscription'`/`'settings'` konusu kiracı önbelleğini de temizler;
+  platform kodu abonelik değiştirince `invalidateTenantCache(tenantId)` veya bu notify'ı çağırır.
+- Yardımcılar (`src/lib`): `audit`, `nextCounter`, `currentBusinessDate`, `pagination`, `subscriptionSummary`,
+  `createPasswordResetToken`, `hashPassword`, `iso`; `publicUrl` (`config.ts`); platform oturumu
+  `createPlatformSession` + `setPlatformCookie`.
+- Zamanlanmış işler `src/jobs`: `idempotency_keys` temizliği kiracı başına `withTenant` ile yapılır
+  (platform rolünün o tabloda yetkisi yok).
+- CSV (`text/csv`) için `reply.type(...)` verip string gönderin.
+- Üretimde roller `scripts/dev-db.sh` yerine altyapıda kurulur: `sofra_owner`, `sofra_app`, `sofra_platform`
+  (NOSUPERUSER NOBYPASSRLS; owner'a CREATEDB gerekmez), DB sahibi `sofra_owner`.
+
+## Uç → yanıt şeması (`@sofra/shared`)
+
+| Uçlar | Yanıt |
+|---|---|
+| `/sections` / `/tables`, `POST /tables/:id/clean`; `GET /floor`; `PUT /floor/layout` | `section(List)` / `table(List)`; `floorResponse`; `floorResponse` |
+| `/waitlist` GET; POST,PATCH; `POST :id/seat` | `waitlistResponse`; `waitlistEntrySchema`; `checkSchema` |
+| `/checks` GET; POST ve tüm `/checks/:id*` (orders, payments, discount, request-bill, move, void) | `checkListResponse`; `checkSchema` |
+| `/orders/board`, `/orders`, diğer `/orders/:id*` | `orderBoardResponse`, `orderListResponse`, `orderSchema` |
+| `/reservations` (+stats, :id, status, seat) | `reservationListResponse`, `reservationStatsResponse`, `reservationSchema`; seat → `checkSchema` |
+| `/guests` | `guestListResponse`, `guestDetailSchema` (GET :id), diğerleri `guestSchema` |
+| `/menu/*` | `category*`, `product(List)`, `productDetailSchema` (GET :id, recipe), `productSchema` (sold-out), `menuEngineeringResponse` |
+| `/inventory/*`, `/purchase-orders*` | `ingredient*`, `supplier*`, `stockMovementSchema`/`movementListResponse`, `purchaseOrder*` |
+| `/staff`, `/shifts`, `copy-week` | `staffSchema`, `shiftSchema`, `copyWeekResponse` (+ `...ListResponse`) |
+| `/overview`, `/activity`, `/alerts`, `/search` | `overviewResponse`, `activityResponse`, `alertsResponse`, `searchResponse` |
+| `/reports/*`, `/exports/*.csv` | `salesReportResponse` … `productsReportResponse`, `csvResponse` |
+| `/settings`, `/users`, `POST /users/:id/reset-password` | `settingsResponse`, `userListResponse`/`userCreateResponse`/`userSchema`, `resetLinkResponse` |
+| `/subscription`, `/subscription/invoices` | `subscriptionResponse`, `subscriptionInvoicesResponse` |
+| `/public/plans`, `tenants/:slug`, `slug-available`, `signup` (hepsi `public, tenant:false`) | `publicPlansResponse`, `publicTenantResponse`, `slugAvailableResponse`, `signupResponse` (201) |
+| `/platform/auth/login`, `/platform/me`; `logout` | `platformAdminSchema`; `okResponse` |
+| `/platform/stats`, `tenants`, `tenants/:id*` | `platformStatsResponse`, `platformTenantListResponse`, `platformTenantDetailResponse`; reset-owner → `resetOwnerResponse` |
+| `/platform/invoices*`, `plans`, `audit` | `platformInvoiceListResponse`/`platformInvoiceSchema`, `platformPlanListResponse`/`planSchema`, `platformAuditResponse` |
+
+Silme uçları `204` (`noContent`); `DELETE /orders/:id/items/:itemId` → `orderSchema`,
+`DELETE /checks/:id/payments/:paymentId` → `checkSchema`.
+
+P3 için: platform uçlarında abonelik özeti `resolveTenant(slug)` (`plugins/tenant`) + `subscriptionSummary()`;
+fatura numarası `nextval('invoice_number_seq')`; zamanlanmış işler `src/jobs/index.ts` `startJobs`.
+
+## Test
+
+`apps/api/test/modules/<alan>/*.test.ts`. Her koşu kendi `sofra_test_<rnd>` veritabanını kurar ve siler.
+`test/helpers`: `createTestApp`, `createTestTenant`, `loginAs`, `injectAs`, `setSubscription`, `daysFromNow`,
+`ownerQuery`; `helpers/fixtures.ts`: `createFixtures(tenant)` (her tabloda bir satır).
+Refine/regex içeren yeni istek şeması `.meta({ example })` vermeli (izolasyon yürüyüşü örnek üretir).
