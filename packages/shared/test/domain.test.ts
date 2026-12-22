@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   addBillingMonth, allocate, businessDate, businessDayRange, can, canTransitionOrder, canTransitionReservation,
   checkCreateBody, checkSlug, completedEndsAt, computeCheckTotals, computeRenewal, computeSubscription,
-  deriveTableStatus, normalizePhone, orderStockEffect, parseTRY, slugify, vatFromGross,
+  deriveTableStatus, exportQuery, normalizePhone, orderStockEffect, parseTRY, reportQuery, signupBody, slugify, vatFromGross,
 } from '../src';
 
 const at = (s: string) => new Date(s);
@@ -164,5 +164,20 @@ describe('slug, telefon, izin, sözleşme', () => {
   it('istemci fiyatı sözleşmede yok; masada adisyon masa ister', () => {
     expect(checkCreateBody.safeParse({ channel: 'dine_in' }).success).toBe(false);
     expect(checkCreateBody.safeParse({ channel: 'takeaway' }).success).toBe(true);
+  });
+});
+
+describe('istek sözleşmeleri', () => {
+  it('gün aralığı: ters ve 366 günden uzun aralık reddedilir', () => {
+    const ok = (from: string, to: string) => reportQuery.safeParse({ from, to }).success;
+    expect(ok('2026-01-01', '2026-01-01')).toBe(true);
+    expect(ok('2024-01-01', '2024-12-31')).toBe(true);
+    expect(ok('2026-01-02', '2026-01-01')).toBe(false);
+    expect(ok('2025-01-01', '2026-01-02')).toBe(false);
+    expect(exportQuery.safeParse({}).success).toBe(true);
+  });
+  it('kayıtta ayrılmış veya geçersiz slug reddedilir', () => {
+    const slugOk = (slug: string) => signupBody.shape.slug.safeParse(slug).success;
+    expect(['lezzet-duragi', 'admin', '-ab', 'api'].map(slugOk)).toEqual([true, false, false, false]);
   });
 });

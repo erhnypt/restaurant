@@ -45,7 +45,12 @@ export class EventHub {
     if (this.stopped || this.retry) return;
     this.retry = setTimeout(() => {
       this.retry = null;
-      this.connect(connectionString).catch((err: Error) => {
+      // Kopukken bağlanan istemciler de olay kaçırmış olabilir: yeniden bağlansınlar.
+      const resync = () => {
+        invalidateTenantCache();
+        this.closeAll();
+      };
+      this.connect(connectionString).then(resync, (err: Error) => {
         this.log(`LISTEN yeniden bağlanamadı: ${err.message}`);
         this.schedule(connectionString);
       });

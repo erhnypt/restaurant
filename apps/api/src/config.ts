@@ -22,6 +22,10 @@ const schema = z.object({
   SAAS_VAT_BP: z.coerce.number().int().min(0).max(10000).default(2000),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   MIN_ANDROID_VERSION: z.coerce.number().int().min(1).default(1),
+  // Kiracıya gösterilen havale/EFT hesabı; üçü birlikte verilir.
+  BILLING_ACCOUNT_NAME: z.string().trim().default(''),
+  BILLING_BANK_NAME: z.string().trim().default(''),
+  BILLING_IBAN: z.string().trim().default(''),
   DB_POOL_MAX: z.coerce.number().int().min(1).default(10),
 });
 
@@ -53,6 +57,12 @@ export function ownerDatabaseUrl(env: NodeJS.ProcessEnv = process.env): string {
   const url = env.DATABASE_URL_OWNER ?? (env.NODE_ENV === 'production' ? undefined : DEV.DATABASE_URL_OWNER);
   if (!url) throw new Error('DATABASE_URL_OWNER gerekli.');
   return url;
+}
+
+/** GET /subscription → paymentInfo */
+export function paymentInfo(config: Config): { accountName: string; bankName: string; iban: string } | null {
+  const { BILLING_ACCOUNT_NAME: accountName, BILLING_BANK_NAME: bankName, BILLING_IBAN: iban } = config;
+  return accountName && bankName && iban ? { accountName, bankName, iban } : null;
 }
 
 /** Kiracı/yüzey bağlantısı üretir, ör. https://lokanta.sofra.example/giris */

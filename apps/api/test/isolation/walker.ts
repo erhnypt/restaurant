@@ -20,7 +20,7 @@ const RESOURCES: [RegExp, Record<string, Key>][] = [
   [/^\/menu\/categories\/:/, { id: 'category' }],
   [/^\/menu\/products\/:/, { id: 'product' }],
   [/^\/inventory\/ingredients\/:/, { id: 'ingredient' }],
-  [/^(\/inventory)?\/suppliers\/:/, { id: 'supplier' }],
+  [/^\/inventory\/suppliers\/:/, { id: 'supplier' }],
   [/^\/purchase-orders\/:/, { id: 'purchaseOrder' }],
   [/^\/staff\/:/, { id: 'staff' }],
   [/^\/shifts\/:/, { id: 'shift' }],

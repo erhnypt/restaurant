@@ -36,6 +36,8 @@ export interface AuthContext {
   email: string;
   role: Role;
   mustChangePassword: boolean;
+  /** users.staff_id */
+  staffId: string | null;
   /** refresh token ailesi */
   sessionId: string;
   /** access token bitişi, unix saniye */

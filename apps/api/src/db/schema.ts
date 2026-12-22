@@ -214,7 +214,8 @@ export const idempotencyKeys = pgTable(
 
 export const auditLogs = pgTable('audit_logs', {
   id: id(),
-  tenantId: tenantId(),
+  /** null: kiracıya ait olmayan platform kaydı. */
+  tenantId: uuid('tenant_id'),
   actorType: text('actor_type').$type<'user' | 'platform' | 'system'>().notNull(),
   actorId: uuid('actor_id'),
   actorName: text('actor_name'),

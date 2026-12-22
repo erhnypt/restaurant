@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { pageOf, pageQuery, zDateTime, zDay, zId, zMoney, zNote } from './common';
+import { pageOf, pageQuery, zDateTime, zDay, zId, zMoney, zNote, zRateBp } from './common';
 import { channelSchema, orderStatusSchema, stationSchema } from './enums';
 
 export const orderItemSchema = z
@@ -10,6 +10,8 @@ export const orderItemSchema = z
     station: stationSchema,
     qty: z.int(),
     unitPrice: zMoney,
+    /** Fişte KDV dökümü için: computeCheckTotals. */
+    vatRateBp: zRateBp,
     note: z.string().nullable(),
     voidedAt: zDateTime.nullable(),
     voidReason: z.string().nullable(),

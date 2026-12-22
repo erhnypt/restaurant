@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { listOf, zDateTime, zDateTimeInput, zDay, zId, zName, zNote, zPhoneInput } from './common';
+import { dayRangeQuery, listOf, withDayRange, zDateTime, zDateTimeInput, zDay, zId, zName, zNote, zPhoneInput } from './common';
 import { reservationSourceSchema, reservationStatusSchema } from './enums';
 
 const zAllergies = z.array(z.string().trim().min(1).max(60)).max(20);
@@ -24,10 +24,12 @@ export const reservationSchema = z
   .meta({ id: 'Reservation' });
 
 /** from/to: iş günü (dahil). */
-export const reservationListQuery = z.object({ from: zDay, to: zDay, status: reservationStatusSchema.optional() });
+export const reservationListQuery = withDayRange(
+  z.object({ from: zDay, to: zDay, status: reservationStatusSchema.optional() }),
+);
 export const reservationListResponse = listOf(reservationSchema);
 
-export const reservationStatsQuery = z.object({ from: zDay, to: zDay });
+export const reservationStatsQuery = dayRangeQuery;
 export const reservationStatsResponse = z.object({
   days: z.array(z.object({ date: zDay, count: z.int(), covers: z.int() })),
   sources: z.array(z.object({ source: reservationSourceSchema, count: z.int() })),

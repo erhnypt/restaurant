@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { listOf, zDay, zId, zMoney } from './common';
+import { dayRangeQuery, listOf, withDayRange, zDay, zId, zMoney } from './common';
 import { channelSchema } from './enums';
 
 /** from/to iş günü (dahil). */
-export const reportQuery = z.object({ from: zDay, to: zDay });
+export const reportQuery = dayRangeQuery;
 
 const totals = { total: zMoney, checks: z.int(), covers: z.int() };
 
@@ -39,7 +39,7 @@ export const productsReportResponse = listOf(
   z.object({ productId: zId, name: z.string(), qty: z.int(), revenue: zMoney, foodCost: zMoney, margin: z.int() }),
 );
 
-export const exportQuery = z.object({ from: zDay.optional(), to: zDay.optional() });
+export const exportQuery = withDayRange(z.object({ from: zDay.optional(), to: zDay.optional() }));
 /** text/csv; UTF-8 BOM, ';' ayraç. */
 export const csvResponse = z.string();
 

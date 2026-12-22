@@ -5,7 +5,16 @@ import { tenantSettingsSchema } from './settings';
 import { subscriptionSummarySchema } from './subscription';
 
 export const sessionUserSchema = z
-  .object({ id: zId, email: z.string(), name: z.string(), role: roleSchema, mustChangePassword: z.boolean() })
+  .object({
+    id: zId,
+    email: z.string(),
+    name: z.string(),
+    role: roleSchema,
+    /** true ise /auth, /me dışındaki uçlar 403 PASSWORD_CHANGE_REQUIRED döner. */
+    mustChangePassword: z.boolean(),
+    /** Bağlı personel kaydı ("masalarım", varsayılan servis elemanı). */
+    staffId: zId.nullable(),
+  })
   .meta({ id: 'SessionUser' });
 
 export const loginBody = z.object({

@@ -68,10 +68,15 @@ export const billingPaymentSchema = z
   })
   .meta({ id: 'BillingPayment' });
 
+/** Havale/EFT bilgisi (BILLING_* ortam değişkenleri); ayarlanmadıysa null. */
+export const paymentInfoSchema = z.object({ accountName: z.string(), bankName: z.string(), iban: z.string() });
+
 export const subscriptionResponse = z.object({
   subscription: subscriptionSummarySchema,
   priceMonthly: zMoney,
   usage: z.object({ users: z.int(), tables: z.int() }),
+  openInvoice: invoiceSchema.nullable(),
+  paymentInfo: paymentInfoSchema.nullable(),
 });
 
 export const subscriptionInvoicesQuery = pageQuery;

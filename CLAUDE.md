@@ -13,6 +13,8 @@ Sözleşme: `docs/02-mimari-plan.md` (bölüm 0-6). Envanter: `docs/01-tarama-ra
     npm run openapi       # docs/openapi.json; değişiklik commit'lenir
     npm run test:e2e -- <paket>   # portlar: API_PORT / WEB_PORT
 
+`0001_init.sql` değiştiyse yerel DB'yi yeniden kurun (`drop database sofra`, sonra `db:setup && db:migrate`).
+
 Paket portları: P2 3002, P3 3003, P4 3004/5174, P5 3005/5175, P6 3006/5176.
 
 ## Kurallar
@@ -71,6 +73,25 @@ export default async function routes(app: App): Promise<void> {
 - Üretimde roller `scripts/dev-db.sh` yerine altyapıda kurulur: `sofra_owner`, `sofra_app`, `sofra_platform`
   (NOSUPERUSER NOBYPASSRLS; owner'a CREATEDB gerekmez), DB sahibi `sofra_owner`.
 
+- `public: true` yalnızca `/public/*`, `/auth/*`, `/health`, `/meta`, `/platform/auth/*`; başka yolda uygulama açılmaz.
+- Gövdeye/duruma bağlı izin: `assertPermission(req, 'orders.void')` (`plugins/permission`).
+- `auth.staffId`: kullanıcının bağlı personeli. `mustChangePassword` iken `/auth` ve `/me` dışı 403 `PASSWORD_CHANGE_REQUIRED`.
+- Zaman kolonları `timestamptz(3)`; yeni migration'da da öyle olmalı. Keyset imleci `(created_at, id)`.
+- Platformun kiracısız işlemleri (plan CRUD, admin girişi) `audit(tx, { tenantId: null, actor: { type: 'platform' } ... })`.
+- Oturum iptali: aynı transaction'da önce `users` satırını güncelle/kilitle (`FOR UPDATE`), sonra `refresh_tokens.revoked_at` yaz.
+- Sayım + ekleme yarışları (plan sınırı, son owner): önce `tenant_settings` satırını `FOR UPDATE` kilitle.
+- İkinci `withTenant`/`withPlatform` çağrısını açık transaction içinde yapmayın (havuz kilitlenir, atomiklik bozulur).
+
+### Kesinleşen kurallar
+
+- Tedarikçi yolu `/inventory/suppliers`; satın alma `/purchase-orders`.
+- `Idempotency-Key` ayrıca `POST /orders/:id/items` için zorunlu.
+- `POST /orders/:id/status` rota izni `orders.advance`; `to: 'cancelled'` ayrıca `orders.void` ister.
+  `DELETE /orders/:id/items/:itemId` rota izni `orders.create`; fiş `new` değilse ayrıca `orders.void`.
+- `POST /inventory/movements` rota izni `inventory.count`; `type: 'purchase'` veya `unitCost` ayrıca `inventory.write`.
+- Silme: geçmişi olan masa, ürün, malzeme ve personel `is_active=false` yapılır; satır yalnızca geçmişi yoksa silinir.
+- `POST /platform/auth/login` için `loginRateLimit` + `preHandler: loginIpLimit(app)`.
+
 ## Uç → yanıt şeması (`@sofra/shared`)
 
 | Uçlar | Yanıt |
@@ -82,7 +103,7 @@ export default async function routes(app: App): Promise<void> {
 | `/reservations` (+stats, :id, status, seat) | `reservationListResponse`, `reservationStatsResponse`, `reservationSchema`; seat → `checkSchema` |
 | `/guests` | `guestListResponse`, `guestDetailSchema` (GET :id), diğerleri `guestSchema` |
 | `/menu/*` | `category*`, `product(List)`, `productDetailSchema` (GET :id, recipe), `productSchema` (sold-out), `menuEngineeringResponse` |
-| `/inventory/*`, `/purchase-orders*` | `ingredient*`, `supplier*`, `stockMovementSchema`/`movementListResponse`, `purchaseOrder*` |
+| `/inventory/{ingredients,suppliers,movements}`, `/purchase-orders*` | `ingredient*`, `supplier*`, `stockMovementSchema`/`movementListResponse`, `purchaseOrder*` |
 | `/staff`, `/shifts`, `copy-week` | `staffSchema`, `shiftSchema`, `copyWeekResponse` (+ `...ListResponse`) |
 | `/overview`, `/activity`, `/alerts`, `/search` | `overviewResponse`, `activityResponse`, `alertsResponse`, `searchResponse` |
 | `/reports/*`, `/exports/*.csv` | `salesReportResponse` … `productsReportResponse`, `csvResponse` |

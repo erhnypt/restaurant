@@ -431,6 +431,18 @@
           },
           "mustChangePassword": {
             "type": "boolean"
+          },
+          "staffId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -438,7 +450,8 @@
           "email",
           "name",
           "role",
-          "mustChangePassword"
+          "mustChangePassword",
+          "staffId"
         ]
       },
       "OrderItemInput": {
@@ -478,6 +491,11 @@
             "minimum": 0,
             "maximum": 100000000000
           },
+          "vatRateBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
           "note": {
             "type": [
               "string",
@@ -510,6 +528,7 @@
           "station",
           "qty",
           "unitPrice",
+          "vatRateBp",
           "note",
           "voidedAt",
           "voidReason"
@@ -1858,6 +1877,18 @@
           },
           "mustChangePassword": {
             "type": "boolean"
+          },
+          "staffId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1865,7 +1896,8 @@
           "email",
           "name",
           "role",
-          "mustChangePassword"
+          "mustChangePassword",
+          "staffId"
         ],
         "additionalProperties": false
       },
@@ -2186,6 +2218,12 @@
               "free"
             ]
           },
+          "assignedStaffName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "check": {
             "anyOf": [
               {
@@ -2321,6 +2359,7 @@
           "assignedStaffId",
           "isActive",
           "status",
+          "assignedStaffName",
           "check",
           "reservation"
         ],
@@ -2363,6 +2402,11 @@
             "minimum": 0,
             "maximum": 100000000000
           },
+          "vatRateBp": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
           "note": {
             "type": [
               "string",
@@ -2395,6 +2439,7 @@
           "station",
           "qty",
           "unitPrice",
+          "vatRateBp",
           "note",
           "voidedAt",
           "voidReason"
@@ -4972,6 +5017,12 @@
                 "type": "null"
               }
             ]
+          },
+          "tenantName": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -4984,7 +5035,8 @@
           "entityType",
           "entityId",
           "data",
-          "tenantId"
+          "tenantId",
+          "tenantName"
         ],
         "additionalProperties": false
       }
@@ -5049,6 +5101,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -5060,6 +5113,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -5167,6 +5222,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -5178,6 +5234,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -5312,6 +5370,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -5323,6 +5382,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -5452,6 +5513,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -5463,6 +5525,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -5604,6 +5668,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -5615,6 +5680,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -5740,6 +5807,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -5751,6 +5819,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -5902,6 +5972,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -5913,6 +5984,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -6056,6 +6129,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -6067,6 +6141,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -6180,6 +6256,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -6191,6 +6268,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",
@@ -6305,6 +6384,7 @@
                             "INVALID_REFRESH_TOKEN",
                             "SUBSCRIPTION_READ_ONLY",
                             "SUBSCRIPTION_SUSPENDED",
+                            "PASSWORD_CHANGE_REQUIRED",
                             "FORBIDDEN",
                             "ORIGIN_MISMATCH",
                             "PLAN_LIMIT_REACHED",
@@ -6316,6 +6396,8 @@
                             "TABLE_OCCUPIED",
                             "TABLE_RESERVED_SOON",
                             "RESERVATION_CONFLICT",
+                            "TABLE_LABEL_TAKEN",
+                            "GUEST_PHONE_TAKEN",
                             "SHIFT_OVERLAP",
                             "PRODUCT_SOLD_OUT",
                             "CHECK_CLOSED",

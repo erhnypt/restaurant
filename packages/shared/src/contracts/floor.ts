@@ -52,6 +52,7 @@ export const floorTableSchema = tableSchema
   .omit({})
   .extend({
     status: tableStatusSchema,
+    assignedStaffName: z.string().nullable(),
     check: z
       .object({
         id: zId,

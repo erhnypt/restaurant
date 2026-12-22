@@ -6,6 +6,7 @@ import { withTenant, type Tx } from '../../db/withTenant';
 import { audit } from '../../lib/audit';
 import { AppError } from '../../lib/errors';
 import { hashPassword, verifyPassword } from '../../lib/password';
+import { invalidatePasswordResetTokens } from '../../lib/passwordReset';
 import { randomToken, REFRESH_REUSE_GRACE_MS, REFRESH_TTL_SEC, sha256 } from '../../lib/tokens';
 
 export interface IssuedSession {
@@ -21,6 +22,7 @@ const sessionUser = (u: typeof users.$inferSelect): SessionUser => ({
   name: u.name,
   role: u.role,
   mustChangePassword: u.mustChangePassword,
+  staffId: u.staffId,
 });
 
 async function insertRefresh(
@@ -37,6 +39,13 @@ async function insertRefresh(
   return token;
 }
 
+/**
+ * Oturum açma/yenileme kullanıcı satırını paylaşımlı, iptal işlemleri özel kilitler. Böylece eşzamanlı
+ * yenilemenin ürettiği çocuk token iptalden kaçamaz. Sıra: önce kullanıcı, sonra token satırları.
+ */
+const lockUser = async (tx: Tx, userId: string, mode: 'share' | 'update') =>
+  (await tx.select().from(users).where(eq(users.id, userId)).for(mode))[0];
+
 const revokeWhere = (tx: Tx, where: ReturnType<typeof eq>) =>
   tx.update(refreshTokens).set({ revokedAt: new Date() }).where(and(where, isNull(refreshTokens.revokedAt)));
 
@@ -52,6 +61,9 @@ export async function login(
   if (!user || !ok || !user.isActive) throw new AppError('INVALID_CREDENTIALS');
 
   return withTenant(tenantId, user.id, async (tx) => {
+    // Doğrulama ile bu an arasında şifre değişmiş veya hesap kapatılmış olabilir.
+    const current = await lockUser(tx, user.id, 'update');
+    if (!current?.isActive || current.passwordHash !== user.passwordHash) throw new AppError('INVALID_CREDENTIALS');
     const familyId = uuidv7();
     const refreshToken = await insertRefresh(tx, {
       tenantId,
@@ -61,7 +73,7 @@ export async function login(
       deviceName: input.deviceName ?? null,
     });
     await tx.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
-    return { user: sessionUser(user), userId: user.id, familyId, refreshToken };
+    return { user: sessionUser(current), userId: user.id, familyId, refreshToken };
   });
 }
 
@@ -71,10 +83,13 @@ export async function login(
  */
 export async function refresh(tenantId: string, token: string): Promise<IssuedSession> {
   const result = await withTenant(tenantId, null, async (tx): Promise<IssuedSession | null> => {
-    const [row] = await tx.select().from(refreshTokens).where(eq(refreshTokens.tokenHash, sha256(token))).for('update');
+    const byHash = eq(refreshTokens.tokenHash, sha256(token));
+    const [owner] = await tx.select({ userId: refreshTokens.userId }).from(refreshTokens).where(byHash);
+    if (!owner) return null;
+    const user = await lockUser(tx, owner.userId, 'share');
+    const [row] = await tx.select().from(refreshTokens).where(byHash).for('update');
     if (!row || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return null;
 
-    const [user] = await tx.select().from(users).where(eq(users.id, row.userId));
     if (!user || !user.isActive) {
       await revokeWhere(tx, eq(refreshTokens.familyId, row.familyId));
       return null;
@@ -108,20 +123,20 @@ export async function refresh(tenantId: string, token: string): Promise<IssuedSe
 /** Çıkış: refresh token'ın (ya da oturum kimliğinin) ailesini iptal eder. */
 export async function logout(tenantId: string, by: { token?: string; familyId?: string }): Promise<void> {
   await withTenant(tenantId, null, async (tx) => {
-    let familyId = by.familyId;
-    if (by.token) {
-      const [row] = await tx
-        .select({ familyId: refreshTokens.familyId })
-        .from(refreshTokens)
-        .where(eq(refreshTokens.tokenHash, sha256(by.token)));
-      familyId = row?.familyId ?? familyId;
-    }
-    if (familyId) await revokeWhere(tx, eq(refreshTokens.familyId, familyId));
+    const find = async (where: ReturnType<typeof eq>) =>
+      (await tx.select({ familyId: refreshTokens.familyId, userId: refreshTokens.userId }).from(refreshTokens).where(where).limit(1))[0];
+    const row =
+      (by.token ? await find(eq(refreshTokens.tokenHash, sha256(by.token))) : undefined) ??
+      (by.familyId ? await find(eq(refreshTokens.familyId, by.familyId)) : undefined);
+    if (!row) return;
+    await lockUser(tx, row.userId, 'update');
+    await revokeWhere(tx, eq(refreshTokens.familyId, row.familyId));
   });
 }
 
 export async function logoutAll(tenantId: string, userId: string): Promise<void> {
   await withTenant(tenantId, userId, async (tx) => {
+    await lockUser(tx, userId, 'update');
     await revokeWhere(tx, eq(refreshTokens.userId, userId));
   });
 }
@@ -138,6 +153,7 @@ export async function changePassword(
   const passwordHash = await hashPassword(input.newPassword);
   await withTenant(tenantId, who.userId, async (tx) => {
     await tx.update(users).set({ passwordHash, mustChangePassword: false }).where(eq(users.id, who.userId));
+    await invalidatePasswordResetTokens(tx, tenantId, who.userId);
     await tx
       .update(refreshTokens)
       .set({ revokedAt: new Date() })
@@ -155,15 +171,14 @@ export async function changePassword(
 export async function resetPassword(tenantId: string, token: string, password: string): Promise<void> {
   const passwordHash = await hashPassword(password);
   await withTenant(tenantId, null, async (tx) => {
-    const [row] = await tx
-      .select()
-      .from(passwordResetTokens)
-      .where(eq(passwordResetTokens.tokenHash, sha256(token)))
-      .for('update');
+    const byHash = eq(passwordResetTokens.tokenHash, sha256(token));
+    const [owner] = await tx.select({ userId: passwordResetTokens.userId }).from(passwordResetTokens).where(byHash);
+    if (owner) await lockUser(tx, owner.userId, 'update');
+    const [row] = await tx.select().from(passwordResetTokens).where(byHash).for('update');
     if (!row || row.usedAt || row.expiresAt.getTime() <= Date.now()) {
       throw new AppError('VALIDATION_ERROR', { message: 'Bağlantı geçersiz veya süresi dolmuş.' });
     }
-    await tx.update(passwordResetTokens).set({ usedAt: new Date() }).where(eq(passwordResetTokens.id, row.id));
+    await invalidatePasswordResetTokens(tx, tenantId, row.userId);
     await tx.update(users).set({ passwordHash, mustChangePassword: false }).where(eq(users.id, row.userId));
     await revokeWhere(tx, eq(refreshTokens.userId, row.userId));
     await audit(tx, {

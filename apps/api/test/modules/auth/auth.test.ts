@@ -1,6 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sha256 } from '../../../src/lib/tokens';
 import { createPasswordResetToken } from '../../../src/lib/passwordReset';
+import { refreshTokens, users } from '../../../src/db/schema';
 import { withTenant } from '../../../src/db/withTenant';
 import type { App } from '../../../src/types';
 import {
@@ -90,6 +92,20 @@ describe('giriş', () => {
     const res = await attempt();
     expect(res.statusCode).toBe(429);
     expect(res.json().error.code).toBe('RATE_LIMITED');
+  });
+
+  it('e-posta değiştirerek deneme IP başına 60/dk ile sınırlı', async () => {
+    const own = await createTestApp();
+    const statuses: number[] = [];
+    for (let i = 0; i < 61; i++) {
+      const res = await own.inject({
+        method: 'POST', url: '/api/v1/auth/login', headers: { host: t.host }, payload: { email: `k${i}@example.com`, password: 'x' },
+      });
+      statuses.push(res.statusCode);
+    }
+    expect(statuses.slice(0, 60).every((s) => s === 401)).toBe(true);
+    expect(statuses[60]).toBe(429);
+    await own.close();
   });
 
   it('doğrulama hatası Türkçe ve alan yollu', async () => {
@@ -202,6 +218,52 @@ describe('oturum yönetimi', () => {
     expect(ok.statusCode).toBe(200);
     expect((await injectAs(app, keep, { url: '/me' })).statusCode).toBe(200);
     expect((await injectAs(app, other, { url: '/me' })).statusCode).toBe(401);
+  });
+
+  it('eşzamanlı yenilemenin ürettiği çocuk token çıkıştan kaçamaz', async () => {
+    const s = await loginAs(app, t, 'waiter');
+    let out!: ReturnType<typeof injectAs>;
+    // Yenileme transaction'ı: kullanıcıyı paylaşımlı kilitler, çocuğu yazar; çıkış o sırada gelir.
+    await withTenant(t.id, null, async (tx) => {
+      await tx.select().from(users).where(eq(users.id, s.user.id)).for('share');
+      await tx.insert(refreshTokens).values({
+        tenantId: t.id, userId: s.user.id, familyId: s.sessionId, tokenHash: `yaris-${s.sessionId}`, client: 'android',
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+      out = injectAs(app, s, { method: 'POST', url: '/auth/logout', payload: { refreshToken: s.refreshToken } });
+      void out.catch(() => {});
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    expect((await out).statusCode).toBe(200);
+    const alive = await ownerQuery('select 1 from refresh_tokens where family_id=$1 and revoked_at is null', [s.sessionId]);
+    expect(alive).toHaveLength(0);
+  });
+
+  it('geçici şifreyle yalnızca /auth ve /me açık; şifre değişince açılır', async () => {
+    const own = await createTestTenant();
+    const s = await loginAs(app, own, 'waiter');
+    await ownerQuery('update users set must_change_password=true where id=$1', [s.user.id]);
+    expect((await injectAs(app, s, { url: '/me' })).json().user).toMatchObject({ mustChangePassword: true, staffId: null });
+    const blocked = await injectAs(app, s, { url: '/events' });
+    expect(blocked.statusCode).toBe(403);
+    expect(blocked.json().error.code).toBe('PASSWORD_CHANGE_REQUIRED');
+    const changed = await injectAs(app, s, {
+      method: 'POST', url: '/auth/change-password', payload: { currentPassword: TEST_PASSWORD, newPassword: 'yeni-parola-123' },
+    });
+    expect(changed.statusCode).toBe(200);
+    expect((await injectAs(app, s, { url: '/me' })).json().user.mustChangePassword).toBe(false);
+  });
+
+  it('yeni şifre bağlantısı öncekini geçersiz kılar; yanıtlar önbelleğe alınmaz', async () => {
+    const own = await createTestTenant();
+    const make = () => withTenant(own.id, null, (tx) => createPasswordResetToken(tx, own.id, own.users.waiter.id));
+    const [first, second] = [await make(), await make()];
+    const use = (token: string) =>
+      app.inject({ method: 'POST', url: '/api/v1/auth/reset-password', headers: { host: own.host }, payload: { token, password: 'bambaska-parola-1' } });
+    expect((await use(first.token)).statusCode).toBe(400);
+    const res = await use(second.token);
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
   });
 
   it('şifre belirleme bağlantısı tek kullanımlık', async () => {

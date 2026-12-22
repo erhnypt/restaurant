@@ -1,5 +1,6 @@
 -- Sofra ilk şema. Rolleri (sofra_owner, sofra_app, sofra_platform) scripts/dev-db.sh kurar;
 -- bu dosya sofra_owner ile çalışır. FORCE ROW LEVEL SECURITY bilinçli olarak kullanılmaz.
+-- Zamanlar timestamptz(3): JS Date milisaniye taşır; mikrosaniye kalırsa keyset imleci satır atlar/tekrarlar.
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
@@ -20,9 +21,9 @@ CREATE TABLE tenants (
   slug        text NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$'),
   name        text NOT NULL,
   timezone    text NOT NULL DEFAULT 'Europe/Istanbul',
-  deleted_at  timestamptz,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now()
+  deleted_at  timestamptz(3),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at  timestamptz(3) NOT NULL DEFAULT now()
 );
 
 CREATE TABLE plans (
@@ -35,8 +36,8 @@ CREATE TABLE plans (
   features       text[] NOT NULL DEFAULT '{}',
   is_public      boolean NOT NULL DEFAULT true,
   sort           int NOT NULL DEFAULT 0,
-  created_at     timestamptz NOT NULL DEFAULT now(),
-  updated_at     timestamptz NOT NULL DEFAULT now()
+  created_at     timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at     timestamptz(3) NOT NULL DEFAULT now()
 );
 
 CREATE TABLE platform_admins (
@@ -45,8 +46,8 @@ CREATE TABLE platform_admins (
   password_hash  text NOT NULL,
   name           text NOT NULL,
   is_active      boolean NOT NULL DEFAULT true,
-  created_at     timestamptz NOT NULL DEFAULT now(),
-  updated_at     timestamptz NOT NULL DEFAULT now()
+  created_at     timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at     timestamptz(3) NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX platform_admins_email_key ON platform_admins (lower(email));
 
@@ -54,8 +55,8 @@ CREATE TABLE platform_sessions (
   id          uuid PRIMARY KEY,
   admin_id    uuid NOT NULL REFERENCES platform_admins(id) ON DELETE CASCADE,
   token_hash  text NOT NULL UNIQUE,
-  expires_at  timestamptz NOT NULL,
-  created_at  timestamptz NOT NULL DEFAULT now()
+  expires_at  timestamptz(3) NOT NULL,
+  created_at  timestamptz(3) NOT NULL DEFAULT now()
 );
 
 CREATE TABLE subscriptions (
@@ -64,14 +65,14 @@ CREATE TABLE subscriptions (
   plan_id               uuid NOT NULL REFERENCES plans(id),
   status                text NOT NULL CHECK (status IN ('trialing','active','past_due','read_only','suspended','cancelled')),
   is_trial              boolean NOT NULL DEFAULT false,
-  paid_through          timestamptz NOT NULL,
+  paid_through          timestamptz(3) NOT NULL,
   anchor_day            int NOT NULL CHECK (anchor_day BETWEEN 1 AND 31),
   price_monthly         bigint NOT NULL CHECK (price_monthly >= 0),
   cancel_at_period_end  boolean NOT NULL DEFAULT false,
-  manual_suspended_at   timestamptz,
+  manual_suspended_at   timestamptz(3),
   suspend_reason        text,
-  created_at            timestamptz NOT NULL DEFAULT now(),
-  updated_at            timestamptz NOT NULL DEFAULT now(),
+  created_at            timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at            timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
 
@@ -87,13 +88,13 @@ CREATE TABLE invoices (
   net                  bigint NOT NULL CHECK (net >= 0),
   vat                  bigint NOT NULL CHECK (vat >= 0),
   total                bigint NOT NULL CHECK (total >= 0),
-  period_start         timestamptz NOT NULL,
-  period_end           timestamptz NOT NULL,
-  due_at               timestamptz NOT NULL,
-  paid_at              timestamptz,
+  period_start         timestamptz(3) NOT NULL,
+  period_end           timestamptz(3) NOT NULL,
+  due_at               timestamptz(3) NOT NULL,
+  paid_at              timestamptz(3),
   external_invoice_no  text,
-  created_at           timestamptz NOT NULL DEFAULT now(),
-  updated_at           timestamptz NOT NULL DEFAULT now(),
+  created_at           timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at           timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, subscription_id) REFERENCES subscriptions (tenant_id, id) ON DELETE CASCADE
 );
@@ -108,11 +109,11 @@ CREATE TABLE billing_payments (
   provider_ref          text,
   method                text NOT NULL CHECK (method IN ('bank_transfer','cash','card_manual','other')),
   amount                bigint NOT NULL CHECK (amount > 0),
-  paid_at               timestamptz NOT NULL,
+  paid_at               timestamptz(3) NOT NULL,
   reference             text,
   note                  text,
   recorded_by_admin_id  uuid REFERENCES platform_admins(id) ON DELETE SET NULL,
-  created_at            timestamptz NOT NULL DEFAULT now(),
+  created_at            timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   UNIQUE (provider, provider_ref),
   FOREIGN KEY (tenant_id, invoice_id) REFERENCES invoices (tenant_id, id) ON DELETE CASCADE
@@ -133,8 +134,8 @@ CREATE TABLE tenant_settings (
   default_vat_bp           int NOT NULL DEFAULT 1000,
   opening_hours            jsonb NOT NULL DEFAULT '{}',
   notification_prefs       jsonb NOT NULL DEFAULT '{}',
-  created_at               timestamptz NOT NULL DEFAULT now(),
-  updated_at               timestamptz NOT NULL DEFAULT now()
+  created_at               timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at               timestamptz(3) NOT NULL DEFAULT now()
 );
 
 -- ───────────────────────── Personel (users'tan önce) ─────────────────────────
@@ -150,8 +151,8 @@ CREATE TABLE staff_members (
   weekly_hours  int NOT NULL DEFAULT 45,
   color         text NOT NULL DEFAULT 'plum' CHECK (color IN ('plum','blue','green','amber','red','teal','slate','rose')),
   is_active     boolean NOT NULL DEFAULT true,
-  created_at    timestamptz NOT NULL DEFAULT now(),
-  updated_at    timestamptz NOT NULL DEFAULT now(),
+  created_at    timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at    timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
 
@@ -159,12 +160,12 @@ CREATE TABLE shifts (
   id          uuid PRIMARY KEY,
   tenant_id   uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   staff_id    uuid NOT NULL,
-  starts_at   timestamptz NOT NULL,
-  ends_at     timestamptz NOT NULL,
+  starts_at   timestamptz(3) NOT NULL,
+  ends_at     timestamptz(3) NOT NULL,
   break_min   int NOT NULL DEFAULT 0 CHECK (break_min >= 0),
   note        text,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now(),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at  timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   CHECK (ends_at > starts_at),
   FOREIGN KEY (tenant_id, staff_id) REFERENCES staff_members (tenant_id, id) ON DELETE CASCADE,
@@ -185,9 +186,9 @@ CREATE TABLE users (
   is_active             boolean NOT NULL DEFAULT true,
   must_change_password  boolean NOT NULL DEFAULT false,
   staff_id              uuid,
-  last_login_at         timestamptz,
-  created_at            timestamptz NOT NULL DEFAULT now(),
-  updated_at            timestamptz NOT NULL DEFAULT now(),
+  last_login_at         timestamptz(3),
+  created_at            timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at            timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, staff_id) REFERENCES staff_members (tenant_id, id) ON DELETE SET NULL (staff_id)
 );
@@ -201,23 +202,24 @@ CREATE TABLE refresh_tokens (
   token_hash   text NOT NULL UNIQUE,
   client       text NOT NULL CHECK (client IN ('web','android')),
   device_name  text,
-  expires_at   timestamptz NOT NULL,
-  rotated_at   timestamptz,
-  revoked_at   timestamptz,
-  created_at   timestamptz NOT NULL DEFAULT now(),
+  expires_at   timestamptz(3) NOT NULL,
+  rotated_at   timestamptz(3),
+  revoked_at   timestamptz(3),
+  created_at   timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, id) ON DELETE CASCADE
 );
 CREATE INDEX refresh_tokens_family ON refresh_tokens (tenant_id, family_id);
+CREATE INDEX refresh_tokens_user ON refresh_tokens (tenant_id, user_id);
 
 CREATE TABLE password_reset_tokens (
   id          uuid PRIMARY KEY,
   tenant_id   uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   user_id     uuid NOT NULL,
   token_hash  text NOT NULL UNIQUE,
-  expires_at  timestamptz NOT NULL,
-  used_at     timestamptz,
-  created_at  timestamptz NOT NULL DEFAULT now(),
+  expires_at  timestamptz(3) NOT NULL,
+  used_at     timestamptz(3),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, id) ON DELETE CASCADE
 );
@@ -231,15 +233,16 @@ CREATE TABLE idempotency_keys (
   request_hash  text NOT NULL,
   status_code   int,
   response      jsonb,
-  created_at    timestamptz NOT NULL DEFAULT now(),
+  created_at    timestamptz(3) NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, user_id, key),
   FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, id) ON DELETE CASCADE
 );
 CREATE INDEX idempotency_keys_created ON idempotency_keys (created_at);
 
+-- tenant_id NULL: kiracıya ait olmayan platform kaydı (plan değişikliği, admin girişi); sofra_app göremez ve yazamaz.
 CREATE TABLE audit_logs (
   id           uuid PRIMARY KEY,
-  tenant_id    uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+  tenant_id    uuid REFERENCES tenants(id) ON DELETE CASCADE,
   actor_type   text NOT NULL CHECK (actor_type IN ('user','platform','system')),
   actor_id     uuid,
   actor_name   text,
@@ -247,8 +250,9 @@ CREATE TABLE audit_logs (
   entity_type  text,
   entity_id    uuid,
   data         jsonb NOT NULL DEFAULT '{}',
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (tenant_id, id)
+  created_at   timestamptz(3) NOT NULL DEFAULT now(),
+  UNIQUE (tenant_id, id),
+  CHECK (tenant_id IS NOT NULL OR actor_type <> 'user')
 );
 CREATE INDEX audit_logs_tenant_created ON audit_logs (tenant_id, created_at DESC);
 
@@ -267,8 +271,8 @@ CREATE TABLE sections (
   tenant_id   uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   name        text NOT NULL,
   sort        int NOT NULL DEFAULT 0,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now(),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at  timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
 
@@ -286,8 +290,8 @@ CREATE TABLE dining_tables (
   needs_cleaning     boolean NOT NULL DEFAULT false,
   assigned_staff_id  uuid,
   is_active          boolean NOT NULL DEFAULT true,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
+  created_at         timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at         timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, section_id) REFERENCES sections (tenant_id, id),
   FOREIGN KEY (tenant_id, assigned_staff_id) REFERENCES staff_members (tenant_id, id) ON DELETE SET NULL (assigned_staff_id)
@@ -301,8 +305,8 @@ CREATE TABLE menu_categories (
   tenant_id   uuid NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   name        text NOT NULL,
   sort        int NOT NULL DEFAULT 0,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now(),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at  timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
 
@@ -319,8 +323,8 @@ CREATE TABLE products (
   tags         text[] NOT NULL DEFAULT '{}',
   sold_out_on  date,
   is_active    boolean NOT NULL DEFAULT true,
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  updated_at   timestamptz NOT NULL DEFAULT now(),
+  created_at   timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at   timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, category_id) REFERENCES menu_categories (tenant_id, id)
 );
@@ -335,8 +339,8 @@ CREATE TABLE suppliers (
   phone       text,
   email       text,
   lead_days   int NOT NULL DEFAULT 2,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now(),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at  timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
 
@@ -351,8 +355,8 @@ CREATE TABLE ingredients (
   unit_cost    bigint NOT NULL DEFAULT 0 CHECK (unit_cost >= 0),
   supplier_id  uuid,
   is_active    boolean NOT NULL DEFAULT true,
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  updated_at   timestamptz NOT NULL DEFAULT now(),
+  created_at   timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at   timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, supplier_id) REFERENCES suppliers (tenant_id, id) ON DELETE SET NULL (supplier_id)
 );
@@ -362,7 +366,7 @@ CREATE TABLE recipe_items (
   product_id     uuid NOT NULL,
   ingredient_id  uuid NOT NULL,
   qty            numeric(12,3) NOT NULL CHECK (qty > 0),
-  created_at     timestamptz NOT NULL DEFAULT now(),
+  created_at     timestamptz(3) NOT NULL DEFAULT now(),
   PRIMARY KEY (tenant_id, product_id, ingredient_id),
   FOREIGN KEY (tenant_id, product_id) REFERENCES products (tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, ingredient_id) REFERENCES ingredients (tenant_id, id)
@@ -374,11 +378,11 @@ CREATE TABLE purchase_orders (
   number       int NOT NULL,
   supplier_id  uuid NOT NULL,
   status       text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','ordered','received','cancelled')),
-  expected_at  timestamptz,
-  received_at  timestamptz,
+  expected_at  timestamptz(3),
+  received_at  timestamptz(3),
   total        bigint NOT NULL DEFAULT 0,
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  updated_at   timestamptz NOT NULL DEFAULT now(),
+  created_at   timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at   timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, number),
   FOREIGN KEY (tenant_id, supplier_id) REFERENCES suppliers (tenant_id, id)
@@ -391,11 +395,12 @@ CREATE TABLE purchase_order_items (
   ingredient_id      uuid NOT NULL,
   qty                numeric(12,3) NOT NULL CHECK (qty > 0),
   unit_cost          bigint NOT NULL CHECK (unit_cost >= 0),
-  created_at         timestamptz NOT NULL DEFAULT now(),
+  created_at         timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, purchase_order_id) REFERENCES purchase_orders (tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, ingredient_id) REFERENCES ingredients (tenant_id, id)
 );
+CREATE INDEX purchase_order_items_order ON purchase_order_items (tenant_id, purchase_order_id);
 
 -- ───────────────────────── Misafir, rezervasyon, bekleme ─────────────────────────
 
@@ -409,9 +414,9 @@ CREATE TABLE guests (
   tags           text[] NOT NULL DEFAULT '{}',
   notes          text,
   is_vip         boolean NOT NULL DEFAULT false,
-  anonymized_at  timestamptz,
-  created_at     timestamptz NOT NULL DEFAULT now(),
-  updated_at     timestamptz NOT NULL DEFAULT now(),
+  anonymized_at  timestamptz(3),
+  created_at     timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at     timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id)
 );
 CREATE UNIQUE INDEX guests_phone_key ON guests (tenant_id, phone) WHERE phone IS NOT NULL;
@@ -424,14 +429,14 @@ CREATE TABLE reservations (
   phone       text,
   party_size  int NOT NULL CHECK (party_size > 0),
   table_id    uuid,
-  starts_at   timestamptz NOT NULL,
-  ends_at     timestamptz NOT NULL,
+  starts_at   timestamptz(3) NOT NULL,
+  ends_at     timestamptz(3) NOT NULL,
   status      text NOT NULL DEFAULT 'confirmed' CHECK (status IN ('pending','confirmed','seated','completed','no_show','cancelled')),
   source      text NOT NULL DEFAULT 'phone' CHECK (source IN ('phone','walk_in','web','instagram','other')),
   note        text,
   allergies   text[] NOT NULL DEFAULT '{}',
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now(),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at  timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   CHECK (ends_at > starts_at),
   FOREIGN KEY (tenant_id, guest_id) REFERENCES guests (tenant_id, id) ON DELETE SET NULL (guest_id),
@@ -441,6 +446,7 @@ CREATE TABLE reservations (
     WHERE (table_id IS NOT NULL AND status IN ('pending','confirmed','seated'))
 );
 CREATE INDEX reservations_tenant_start ON reservations (tenant_id, starts_at);
+CREATE INDEX reservations_tenant_guest ON reservations (tenant_id, guest_id) WHERE guest_id IS NOT NULL;
 
 -- ───────────────────────── Adisyon ve sipariş ─────────────────────────
 
@@ -459,17 +465,17 @@ CREATE TABLE checks (
   delivery_address   text,
   server_staff_id    uuid,
   party_size         int NOT NULL DEFAULT 1 CHECK (party_size > 0),
-  opened_at          timestamptz NOT NULL DEFAULT now(),
-  bill_requested_at  timestamptz,
-  closed_at          timestamptz,
+  opened_at          timestamptz(3) NOT NULL DEFAULT now(),
+  bill_requested_at  timestamptz(3),
+  closed_at          timestamptz(3),
   subtotal           bigint NOT NULL DEFAULT 0,
   discount           bigint NOT NULL DEFAULT 0,
   discount_reason    text,
   total              bigint NOT NULL DEFAULT 0,
   tax_total          bigint NOT NULL DEFAULT 0,
   paid_total         bigint NOT NULL DEFAULT 0,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
+  created_at         timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at         timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, business_date, number),
   FOREIGN KEY (tenant_id, table_id) REFERENCES dining_tables (tenant_id, id) ON DELETE SET NULL (table_id),
@@ -480,6 +486,7 @@ CREATE TABLE checks (
 CREATE UNIQUE INDEX checks_one_open_per_table ON checks (tenant_id, table_id) WHERE status = 'open';
 CREATE INDEX checks_tenant_date ON checks (tenant_id, business_date);
 CREATE INDEX checks_tenant_status ON checks (tenant_id, status);
+CREATE INDEX checks_tenant_guest ON checks (tenant_id, guest_id) WHERE guest_id IS NOT NULL;
 
 CREATE TABLE waitlist_entries (
   id          uuid PRIMARY KEY,
@@ -491,8 +498,8 @@ CREATE TABLE waitlist_entries (
   note        text,
   status      text NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting','seated','left')),
   check_id    uuid,
-  created_at  timestamptz NOT NULL DEFAULT now(),
-  updated_at  timestamptz NOT NULL DEFAULT now(),
+  created_at  timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at  timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, check_id) REFERENCES checks (tenant_id, id) ON DELETE SET NULL (check_id)
 );
@@ -507,14 +514,14 @@ CREATE TABLE orders (
   is_rush            boolean NOT NULL DEFAULT false,
   note               text,
   created_by         uuid,
-  started_at         timestamptz,
-  ready_at           timestamptz,
-  served_at          timestamptz,
-  cancelled_at       timestamptz,
+  started_at         timestamptz(3),
+  ready_at           timestamptz(3),
+  served_at          timestamptz(3),
+  cancelled_at       timestamptz(3),
   cancel_reason      text,
-  stock_deducted_at  timestamptz,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now(),
+  stock_deducted_at  timestamptz(3),
+  created_at         timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at         timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   UNIQUE (tenant_id, business_date, number),
   FOREIGN KEY (tenant_id, check_id) REFERENCES checks (tenant_id, id) ON DELETE CASCADE,
@@ -535,10 +542,10 @@ CREATE TABLE order_items (
   unit_cost    bigint NOT NULL DEFAULT 0 CHECK (unit_cost >= 0),
   vat_rate_bp  int NOT NULL,
   note         text,
-  voided_at    timestamptz,
+  voided_at    timestamptz(3),
   void_reason  text,
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  updated_at   timestamptz NOT NULL DEFAULT now(),
+  created_at   timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at   timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, order_id) REFERENCES orders (tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, product_id) REFERENCES products (tenant_id, id)
@@ -553,9 +560,9 @@ CREATE TABLE payments (
   method       text NOT NULL CHECK (method IN ('cash','card','meal_card','transfer')),
   amount       bigint NOT NULL CHECK (amount > 0),
   received_by  uuid,
-  voided_at    timestamptz,
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  updated_at   timestamptz NOT NULL DEFAULT now(),
+  voided_at    timestamptz(3),
+  created_at   timestamptz(3) NOT NULL DEFAULT now(),
+  updated_at   timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, check_id) REFERENCES checks (tenant_id, id) ON DELETE CASCADE,
   FOREIGN KEY (tenant_id, received_by) REFERENCES users (tenant_id, id) ON DELETE SET NULL (received_by)
@@ -573,7 +580,7 @@ CREATE TABLE stock_movements (
   purchase_order_id  uuid,
   note               text,
   user_id            uuid,
-  created_at         timestamptz NOT NULL DEFAULT now(),
+  created_at         timestamptz(3) NOT NULL DEFAULT now(),
   UNIQUE (tenant_id, id),
   FOREIGN KEY (tenant_id, ingredient_id) REFERENCES ingredients (tenant_id, id),
   FOREIGN KEY (tenant_id, order_id) REFERENCES orders (tenant_id, id) ON DELETE SET NULL (order_id),
@@ -581,6 +588,7 @@ CREATE TABLE stock_movements (
   FOREIGN KEY (tenant_id, user_id) REFERENCES users (tenant_id, id) ON DELETE SET NULL (user_id)
 );
 CREATE INDEX stock_movements_ingredient ON stock_movements (tenant_id, ingredient_id, created_at);
+CREATE INDEX stock_movements_tenant_created ON stock_movements (tenant_id, created_at);
 
 -- ───────────────────────── updated_at ─────────────────────────
 

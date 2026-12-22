@@ -1,9 +1,12 @@
 import pg from 'pg';
-import { sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { assertSafeAppRole } from '../../src/db/pools';
 import { getPools } from '../../src/db/pools';
+import { tenants } from '../../src/db/schema';
+import { withPlatform } from '../../src/db/withPlatform';
 import { withTenant } from '../../src/db/withTenant';
+import { audit } from '../../src/lib/audit';
 import { pgError } from '../../src/lib/errors';
 import { createTestTenant, ensurePools, ownerPool, ownerQuery, testConfig, type TestTenant } from '../helpers';
 import { createFixtures } from '../helpers/fixtures';
@@ -126,6 +129,28 @@ describe('3. A bağlamında B verisine yazılamaz', () => {
   it('B kiracısının tenants satırı görünmez', async () => {
     expect((await asTenant(a.id, 'select 1 from tenants where id = $1', [b.id])).rowCount).toBe(0);
     expect((await asTenant(a.id, `update tenants set name = 'x' where id = $1`, [b.id])).rowCount).toBe(0);
+  });
+});
+
+describe('platform denetim kaydı ve zaman hassasiyeti', () => {
+  it('kiracısız denetim kaydını yalnızca platform yazar/okur', async () => {
+    await withPlatform((tx) => audit(tx, { tenantId: null, actor: { type: 'platform' }, action: 'plan.updated' }));
+    const insert = `insert into audit_logs (id, tenant_id, actor_type, action) values (gen_random_uuid(), null, 'system', 'x')`;
+    expect((await asTenant(a.id, insert)).code).toBe('42501');
+    expect((await asTenant(a.id, 'select 1 from audit_logs where tenant_id is null')).rowCount).toBe(0);
+  });
+  it('tüm zaman kolonları milisaniye (JS Date ile kayıpsız gidiş dönüş)', async () => {
+    const rows = await ownerQuery(
+      `select table_name, column_name from information_schema.columns where table_schema='public'
+       and data_type='timestamp with time zone' and datetime_precision <> 3 and table_name <> 'schema_migrations'`,
+    );
+    expect(rows).toEqual([]);
+  });
+  it('kiracı silinince tüm verisi FK hatası olmadan silinir', async () => {
+    const c = await createTestTenant();
+    await createFixtures(c);
+    await withPlatform((tx) => tx.delete(tenants).where(eq(tenants.id, c.id)));
+    for (const t of tenantTables) expect(await ownerQuery(`select 1 from ${t} where tenant_id=$1`, [c.id]), t).toEqual([]);
   });
 });
 

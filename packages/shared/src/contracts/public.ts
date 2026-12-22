@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { checkSlug } from '../domain/slug';
 import { listOf, zDateTime, zEmail, zName, zPassword, zPhoneInput, zSlug } from './common';
 import { planSchema } from './subscription';
 
@@ -19,7 +20,7 @@ export const slugAvailableResponse = z.object({
 });
 export const signupBody = z.object({
   businessName: zName,
-  slug: zSlug,
+  slug: zSlug.refine((s) => checkSlug(s) === null, 'Bu işletme adresi kullanılamaz.').meta({ example: 'ornek-lokanta' }),
   name: zName,
   email: zEmail,
   phone: zPhoneInput,

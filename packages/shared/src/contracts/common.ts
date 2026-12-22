@@ -27,7 +27,17 @@ export const pageQuery = z.object({
   cursor: z.string().max(500).optional(),
 });
 
-export const dayRangeQuery = z.object({ from: zDay, to: zDay });
+export const MAX_RANGE_DAYS = 366;
+const span = (from: string, to: string) => (Date.parse(to) - Date.parse(from)) / 86_400_000;
+/** from/to dahil gün aralığı denetimi: ters aralık ve sınırsız tarama engellenir. Verilmeyen uç denetlenmez. */
+export const withDayRange = <T extends z.ZodType<{ from?: string; to?: string }>>(schema: T): T =>
+  schema
+    .refine((v) => !v.from || !v.to || v.from <= v.to, { path: ['to'], message: 'Bitiş günü başlangıçtan önce olamaz.' })
+    .refine((v) => !v.from || !v.to || span(v.from, v.to) < MAX_RANGE_DAYS, {
+      path: ['to'],
+      message: `Aralık en çok ${MAX_RANGE_DAYS} gün olabilir.`,
+    });
+export const dayRangeQuery = withDayRange(z.object({ from: zDay, to: zDay }));
 
 export const listOf = <T extends z.ZodType>(item: T) => z.object({ data: z.array(item) });
 export const pageOf = <T extends z.ZodType>(item: T) =>

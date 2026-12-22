@@ -146,6 +146,9 @@ export async function buildApp(opts: BuildOptions): Promise<App> {
 
   // Sıra önemli: kiracı → oturum → izin → abonelik; hepsi gövde doğrulamasından önce.
   registerRouteRules(app);
+  app.addHook('onRequest', async (_req, reply) => {
+    reply.header('cache-control', 'no-store');
+  });
   registerTenantResolution(app);
   registerAuth(app);
   registerPermissions(app);

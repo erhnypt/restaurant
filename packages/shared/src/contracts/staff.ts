@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { listOf, zDateTime, zDateTimeInput, zDay, zId, zMoney, zName, zNote, zShortText } from './common';
+import { dayRangeQuery, listOf, zDateTime, zDateTimeInput, zDay, zId, zMoney, zName, zNote, zShortText } from './common';
 import { departmentSchema, staffColorSchema } from './enums';
 
 export const staffSchema = z
@@ -47,7 +47,7 @@ export const shiftSchema = z
     note: z.string().nullable(),
   })
   .meta({ id: 'Shift' });
-export const shiftListQuery = z.object({ from: zDay, to: zDay });
+export const shiftListQuery = dayRangeQuery;
 export const shiftListResponse = listOf(shiftSchema);
 const shiftInput = {
   staffId: zId,

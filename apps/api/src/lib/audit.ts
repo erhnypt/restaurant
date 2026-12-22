@@ -2,7 +2,8 @@ import type { Tx } from '../db/withTenant';
 import { auditLogs } from '../db/schema';
 
 export interface AuditEntry {
-  tenantId: string;
+  /** null yalnızca platform/sistem kayıtlarında (withPlatform): plan değişikliği, admin girişi. */
+  tenantId: string | null;
   actor: { type: 'user' | 'platform' | 'system'; id?: string | null; name?: string | null };
   action: string;
   entityType?: string;

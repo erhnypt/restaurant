@@ -11,7 +11,7 @@ import { AppError } from '../../lib/errors';
 import { subscriptionSummary } from '../../lib/subscriptionSummary';
 import { ACCESS_TTL_SEC, signAccessToken, verifyAccessToken } from '../../lib/tokens';
 import { assertSameOrigin, bearerToken } from '../../plugins/auth';
-import { loginRateLimit, passwordRateLimit } from '../../plugins/rateLimit';
+import { loginIpLimit, loginRateLimit, passwordRateLimit } from '../../plugins/rateLimit';
 import { requireAuth, requireTenant, type App } from '../../types';
 import * as service from './service';
 
@@ -50,6 +50,7 @@ export default async function routes(app: App): Promise<void> {
     '/auth/login',
     {
       config: { public: true, rateLimit: loginRateLimit },
+      preHandler: loginIpLimit(app),
       schema: { operationId: 'login', tags: ['auth'], body: loginBody, response: { 200: sessionResponse } },
     },
     async (req, reply) => {
@@ -155,6 +156,7 @@ export default async function routes(app: App): Promise<void> {
           name: auth.name,
           role: auth.role,
           mustChangePassword: auth.mustChangePassword,
+          staffId: auth.staffId,
         },
         permissions: permissionsFor(auth.role),
         tenant: { id: tenant.id, slug: tenant.slug, name: tenant.name, timezone: tenant.timezone },

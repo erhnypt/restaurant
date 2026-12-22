@@ -46,6 +46,7 @@ async function authenticateTenant(req: FastifyRequest): Promise<AuthContext> {
         role: users.role,
         isActive: users.isActive,
         mustChangePassword: users.mustChangePassword,
+        staffId: users.staffId,
       })
       .from(users)
       .innerJoin(
@@ -63,6 +64,7 @@ async function authenticateTenant(req: FastifyRequest): Promise<AuthContext> {
     email: user.email,
     role: user.role,
     mustChangePassword: user.mustChangePassword,
+    staffId: user.staffId,
     sessionId: claims.sessionId,
     exp: claims.exp,
   };
@@ -115,9 +117,10 @@ export function registerAuth(app: App): void {
   app.addHook('onRequest', async (req) => {
     if (!req.routeOptions.url) return;
     const hasCookie = [ACCESS_COOKIE, REFRESH_COOKIE, PLATFORM_COOKIE].some((c) => req.cookies[c] !== undefined);
-    if (!SAFE_METHODS.has(req.method) && hasCookie && !bearerToken(req)) assertSameOrigin(req);
-
     const rules = req.routeOptions.config;
+    // Platform oturumu yalnızca çerezledir: Bearer başlığı orada Origin denetimini atlatamaz.
+    if (!SAFE_METHODS.has(req.method) && hasCookie && (rules.platform || !bearerToken(req))) assertSameOrigin(req);
+
     if (rules.public) return;
     if (rules.platform) req.platformAdmin = await authenticatePlatform(req);
     else req.auth = await authenticateTenant(req);

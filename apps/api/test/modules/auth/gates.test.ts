@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { v7 as uuidv7 } from 'uuid';
 import { sections } from '../../../src/db/schema';
+import { withTenant } from '../../../src/db/withTenant';
 import { AppError } from '../../../src/lib/errors';
 import { runIdempotent } from '../../../src/plugins/idempotency';
 import { requireTenant, type App } from '../../../src/types';
@@ -152,8 +153,15 @@ describe('rota kuralları', () => {
       boot((api) => api.post('/waitlist', { schema, config: { permission: 'floor.operate' } }, async () => ({ ok: true }))),
     ).rejects.toThrow(/idempotent zorunlu/);
   });
+  it('public yalnızca izinli yollarda', async () => {
+    const pub = { schema, config: { public: true } };
+    await expect(boot((api) => api.get('/checks/acik', pub, async () => ({ ok: true })))).rejects.toThrow(/public yalnızca/);
+    await expect(
+      boot((api) => api.get('/platform/acik', { schema, config: { public: true, platform: true } }, async () => ({ ok: true }))),
+    ).rejects.toThrow(/public yalnızca/);
+  });
   it('operationId/response zorunlu; platform yolu platform:true', async () => {
-    await expect(boot((api) => api.get('/bad', { config: { public: true } }, async () => ({})))).rejects.toThrow(/operationId/);
+    await expect(boot((api) => api.get('/bad', { config: { permission: 'authenticated' } }, async () => ({})))).rejects.toThrow(/operationId/);
     await expect(boot((api) => api.get('/platform/bad', { schema, config: { public: true } }, async () => ({ ok: true })))).rejects.toThrow(
       /platform:true/,
     );
@@ -163,6 +171,36 @@ describe('rota kuralları', () => {
       Object.values(p as Record<string, { operationId?: string }>).map((o) => o.operationId),
     );
     expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe('hata logu', () => {
+  it('veritabanı hatasında sorgu parametreleri loglanmaz', async () => {
+    const phone = '+905321112233';
+    const logged: unknown[][] = [];
+    const lapp = await createTestApp({
+      extraRoutes: async (api) => {
+        api.addHook('onRequest', async (req) => {
+          req.log = { ...req.log, error: (...args: unknown[]) => void logged.push(args) } as unknown as typeof req.log;
+        });
+        api.get(
+          '/__probe/db',
+          { config: { permission: 'authenticated' }, schema: { operationId: 'pDb', tags: ['test'], response: { 200: ok } } },
+          async (req) => {
+            await withTenant(requireTenant(req).id, null, (tx) => tx.execute(sql`select ${phone}::text::uuid`));
+            return { ok: true };
+          },
+        );
+      },
+    });
+    const res = await injectAs(lapp, owner, { url: '/__probe/db' });
+    expect(res.statusCode).toBe(500);
+    expect(res.body).not.toContain(phone);
+    expect(logged).toHaveLength(1);
+    const text = JSON.stringify(logged);
+    expect(text).toContain('22P02');
+    expect(text).not.toContain(phone);
+    await lapp.close();
   });
 });
 
@@ -178,6 +216,11 @@ describe('platform oturumu', () => {
           { config: { platform: true }, schema: { operationId: 'plat', tags: ['test'], response: { 200: ok } } },
           async () => ({ ok: true }),
         );
+        api.post(
+          '/platform/__probe',
+          { config: { platform: true }, schema: { operationId: 'platPost', tags: ['test'], response: { 200: ok } } },
+          async () => ({ ok: true }),
+        );
       },
     });
     const adminId = uuidv7();
@@ -189,6 +232,11 @@ describe('platform oturumu', () => {
     expect((await get('admin.localhost', {})).statusCode).toBe(401);
     expect((await get('admin.localhost', { sofra_pat: 'uydurma' })).statusCode).toBe(401);
     expect((await get(owner.tenant.host, { sofra_pat: token })).statusCode).toBe(404);
+    // Bearer başlığı platformda Origin denetimini atlatamaz
+    const post = (headers: Record<string, string>) =>
+      papp.inject({ method: 'POST', url: '/api/v1/platform/__probe', headers: { host: 'admin.localhost', ...headers }, cookies: { sofra_pat: token } });
+    expect((await post({ authorization: 'Bearer x', origin: 'http://kotu.localhost' })).statusCode).toBe(403);
+    expect((await post({ origin: 'http://admin.localhost' })).statusCode).toBe(200);
     await papp.close();
   });
 });

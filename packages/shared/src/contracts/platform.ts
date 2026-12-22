@@ -44,6 +44,8 @@ export const platformTenantDetailResponse = z.object({
   subscription: subscriptionSummarySchema,
   priceMonthly: zMoney,
   suspendReason: z.string().nullable(),
+  /** tenant_settings.phone (kayıtta alınan iletişim telefonu). */
+  phone: z.string().nullable(),
   owner: z.object({ id: zId, name: z.string(), email: z.string() }).nullable(),
   userCount: z.int(),
   invoices: z.array(invoiceSchema),
@@ -91,7 +93,7 @@ export const planUpdateBody = z.object(planInput).partial();
 
 export const platformAuditQuery = pageQuery.extend({ tenantId: zId.optional() });
 export const platformAuditResponse = pageOf(
-  activitySchema.omit({}).extend({ tenantId: zId.nullable() }).meta({ id: 'PlatformAuditEntry' }),
+  activitySchema.omit({}).extend({ tenantId: zId.nullable(), tenantName: z.string().nullable() }).meta({ id: 'PlatformAuditEntry' }),
 );
 
 export type PlatformAdmin = z.infer<typeof platformAdminSchema>;
