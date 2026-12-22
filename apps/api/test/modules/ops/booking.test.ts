@@ -43,7 +43,7 @@ describe('rezervasyon, bekleme listesi, misafir', () => {
     expect((await call(w, w.owner, 'POST', `/reservations/${r.id}/seat`, {})).status).toBe(409);
     await ok(w, 'POST', `/checks/${check.id}/void`, { reason: 'kalktı' });
     const [row] = await ownerQuery<{ status: string }>('select status from reservations where id = $1', [r.id]);
-    expect(row!.status).toBe('completed');
+    expect(row!.status).toBe('cancelled');
   });
 
   it('başka masaya oturtmada geç saatli çakışma force ile geçilir', async () => {

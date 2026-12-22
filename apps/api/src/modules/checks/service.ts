@@ -13,7 +13,7 @@ import { notify } from '../../lib/notify';
 import { iso } from '../../lib/serialize';
 import { loadOrders } from '../orders/service';
 import { invalid, phoneOrFail, record, today, type Ctx } from './context';
-import { completeReservation, lockCheck, maybeCloseCheck, recomputePaid, recomputeTotals } from './totals';
+import { cancelReservation, lockCheck, maybeCloseCheck, recomputePaid, recomputeTotals } from './totals';
 
 type CheckRow = typeof checks.$inferSelect;
 
@@ -197,6 +197,12 @@ async function changed({ tx, tenant }: Ctx, check: { id: string; tableId: string
 
 export async function updateCheck(ctx: Ctx, id: string, patch: z.infer<typeof checkUpdateBody>): Promise<Check> {
   const check = await lockOpen(ctx, id);
+  if (check.channel !== 'dine_in' && patch.customerName === null) {
+    throw new AppError('VALIDATION_ERROR', { details: [{ path: 'customerName', message: 'Müşteri adını yazın.' }] });
+  }
+  if (check.channel === 'delivery' && (patch.deliveryAddress === null || patch.deliveryAddress === '')) {
+    throw new AppError('VALIDATION_ERROR', { details: [{ path: 'deliveryAddress', message: 'Teslimat adresini yazın.' }] });
+  }
   const set = {
     ...patch,
     ...(patch.customerPhone !== undefined ? { customerPhone: phoneOrFail(patch.customerPhone, 'customerPhone') } : {}),
@@ -293,7 +299,7 @@ export async function voidCheck(ctx: Ctx, id: string, reason: string): Promise<C
   if (rows.some((o) => o.status !== 'cancelled')) throw new AppError('CHECK_HAS_ORDERS');
   if (check.paidTotal > 0) throw new AppError('CONFLICT', { message: 'Ödemesi olan adisyon iptal edilemez.' });
   await ctx.tx.update(checks).set({ status: 'void', closedAt: new Date() }).where(eq(checks.id, id));
-  await completeReservation(ctx, check.reservationId);
+  await cancelReservation(ctx, check.reservationId);
   await record(ctx, 'check.voided', 'check', id, { number: check.number, reason });
   await changed(ctx, check);
   return getCheck(ctx, id);

@@ -152,6 +152,8 @@ export const shifts = pgTable('shifts', {
   startsAt: ts('starts_at').notNull(),
   endsAt: ts('ends_at').notNull(),
   breakMin: integer('break_min').notNull().default(0),
+  /** Vardiyanın saat ücreti; veritabanı tetikleyicisi doldurur. */
+  hourlyWage: bigint('hourly_wage', { mode: 'number' }).notNull().default(0),
   note: text('note'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

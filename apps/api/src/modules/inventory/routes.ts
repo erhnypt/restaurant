@@ -236,6 +236,10 @@ export default async function routes(app: App): Promise<void> {
         const [known] = await ctx.tx.select({ id: ingredients.id }).from(ingredients).where(eq(ingredients.id, ingredientId));
         if (!known) throw new AppError('INVALID_REFERENCE', { details: { ingredientId } });
         const current = await lockIngredient(ctx, ingredientId);
+        if (type === 'waste' && qty > current.onHand) {
+          const message = 'Fire miktarı eldeki stoktan fazla olamaz. Stok yanlışsa önce sayım yapın.';
+          throw new AppError('VALIDATION_ERROR', { details: [{ path: 'qty', message }] });
+        }
         const delta = type === 'count' ? qty - current.onHand : type === 'waste' ? -qty : qty;
         const id = await applyStockMovement(ctx, { ingredientId, type, delta, unitCost, note });
         await record(ctx, `inventory.${type}`, 'ingredient', ingredientId, { name: current.name, qty });

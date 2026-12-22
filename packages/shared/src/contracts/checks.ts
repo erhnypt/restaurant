@@ -68,7 +68,9 @@ export const checkCreateBody = z
     force: z.boolean().optional(),
   })
   .refine((v) => v.channel !== 'dine_in' || !!v.tableId, { path: ['tableId'], message: 'Masa seçilmeli.' })
-  .meta({ example: { channel: 'takeaway', partySize: 1 } });
+  .refine((v) => v.channel === 'dine_in' || !!v.customerName || !!v.guestId, { path: ['customerName'], message: 'Müşteri adını yazın.' })
+  .refine((v) => v.channel !== 'delivery' || !!v.deliveryAddress, { path: ['deliveryAddress'], message: 'Teslimat adresini yazın.' })
+  .meta({ example: { channel: 'takeaway', customerName: 'Örnek Müşteri', partySize: 1 } });
 
 export const checkUpdateBody = z
   .object({

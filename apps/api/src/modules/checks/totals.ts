@@ -58,6 +58,15 @@ export async function completeReservation(ctx: Ctx, reservationId: string | null
   await notify(ctx.tx, ctx.tenant.id, 'reservations', r.id);
 }
 
+/** Adisyonu iptal edilen oturmuş rezervasyon gerçekleşmemiş sayılır. */
+export async function cancelReservation(ctx: Ctx, reservationId: string | null): Promise<void> {
+  if (!reservationId) return;
+  const [r] = await ctx.tx.select().from(reservations).where(eq(reservations.id, reservationId)).for('update');
+  if (r?.status !== 'seated') return;
+  await ctx.tx.update(reservations).set({ status: 'cancelled' }).where(eq(reservations.id, r.id));
+  await notify(ctx.tx, ctx.tenant.id, 'reservations', r.id);
+}
+
 /** Tamamı ödenmiş ve en az bir fişi servis edilip hepsi servis/iptal olan adisyon kapanır. */
 export async function maybeCloseCheck(ctx: Ctx, checkId: string): Promise<void> {
   const { tx, tenant } = ctx;

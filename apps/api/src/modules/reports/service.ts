@@ -2,9 +2,9 @@
  * Raporlar. Ciro = kapanmış adisyonların toplamı, iş gününe göre. Kuver = salon (dine_in) kişi sayısı.
  * Gıda maliyeti kapanmış adisyonların iptal edilmemiş kalemlerinden, işçilik başlamış vardiyalardan.
  */
-import { and, eq, gte, lt, sql } from 'drizzle-orm';
+import { and, gte, lt, sql } from 'drizzle-orm';
 import { addDays, businessDate, businessDayRange, DEFAULT_DAY_START_HOUR } from '@sofra/shared';
-import { shifts, staffMembers, tenantSettings } from '../../db/schema';
+import { shifts, tenantSettings } from '../../db/schema';
 import { withTenant, type Tx } from '../../db/withTenant';
 import type { AuthContext, TenantContext } from '../../types';
 
@@ -111,9 +111,8 @@ export const primeCost = (t: TenantContext, a: AuthContext, from: string, to: st
     const [settings] = await tx.select({ hour: tenantSettings.dayStartHour }).from(tenantSettings);
     const hour = settings?.hour ?? DEFAULT_DAY_START_HOUR;
     const worked = await tx
-      .select({ startsAt: shifts.startsAt, endsAt: shifts.endsAt, breakMin: shifts.breakMin, wage: staffMembers.hourlyWage })
+      .select({ startsAt: shifts.startsAt, endsAt: shifts.endsAt, breakMin: shifts.breakMin, wage: shifts.hourlyWage })
       .from(shifts)
-      .innerJoin(staffMembers, eq(staffMembers.id, shifts.staffId))
       .where(
         and(
           gte(shifts.startsAt, businessDayRange(from, hour, t.timezone).from),

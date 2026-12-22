@@ -167,12 +167,12 @@ function OrderBlock({ order, open }: { order: Order; open: boolean }) {
         confirmLabel="Çıkar"
         danger
         loading={remove.isPending}
-        onConfirm={() => remove.mutate({ itemId: removing!.id, reason: reason.trim() || undefined, restock })}
+        onConfirm={() => remove.mutate({ itemId: removing!.id, reason: reason.trim() || undefined, restock: restock && order.status !== 'served' })}
       >
         {order.status !== 'new' && (
           <div className="mt-3 space-y-2">
             <Field label="Gerekçe" optional><Input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} /></Field>
-            <Switch label="Malzemeyi stoğa geri ver" checked={restock} onCheckedChange={setRestock} />
+            {order.status !== 'served' && <Switch label="Malzemeyi stoğa geri ver" checked={restock} onCheckedChange={setRestock} />}
           </div>
         )}
       </ConfirmDialog>

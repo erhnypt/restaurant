@@ -11,7 +11,6 @@ const full = MODE === 'full';
 
 const me = await owner.get('/me');
 const TZ = '+03:00';
-const now = () => new Date();
 const today = (await owner.get('/overview')).businessDate;
 const addDays = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 const inMin = (m) => new Date(Date.now() + m * 60000).toISOString();
@@ -277,7 +276,7 @@ await scenario('RAP-02', 'Kanal dağılımı', async () => {
 await scenario('RAP-03', 'Satış CSV\'si', async () => {
   const res = await owner.req('GET', `/exports/sales.csv?${reportRange}`);
   eq(res.status, 200, 'durum');
-  const lines = String(res.body).replace(/^﻿/, '').trim().split(/\r?\n/);
+  const lines = String(res.body).replace(/^\uFEFF/, '').trim().split(/\r?\n/);
   check(String(res.body).charCodeAt(0) === 0xfeff, 'UTF-8 BOM (Excel Türkçe harfler)');
   note(`başlık: ${lines[0]}`);
   eq(lines.length - 1 - openedCountAtStart, 7, 'veri satırı');

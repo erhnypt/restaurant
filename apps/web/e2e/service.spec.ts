@@ -128,8 +128,11 @@ test('masaya oturt → sipariş → mutfakta ilerlet → ödeme → masa temizli
 test('rezervasyon oluştur, çakışmayı gör, oturt', async () => {
   await owner.goto(at('/rezervasyonlar?yeni=1'));
   const form = owner.getByRole('dialog', { name: 'Yeni rezervasyon' });
+  // Yarın: "bugün 23:30" gece yarısından sonra geçmiş saat sayılır.
+  const tomorrow = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' });
   const fill = async (name: string) => {
     await form.getByLabel('Misafir adı').fill(name);
+    await form.getByLabel('Tarih').fill(tomorrow);
     await form.getByLabel('Saat').fill('23:30');
     await form.getByLabel('Masa').selectOption({ label: 'M2 · 4 kişilik' });
     await form.getByRole('button', { name: 'Kaydet' }).click();

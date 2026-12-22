@@ -10831,6 +10831,7 @@
                 },
                 "example": {
                   "channel": "takeaway",
+                  "customerName": "Örnek Müşteri",
                   "partySize": 1
                 }
               }

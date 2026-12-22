@@ -19,6 +19,8 @@ export const queryClient = new QueryClient({
     },
   }),
   defaultOptions: {
+    // Çevrimdışıyken istek beklemeye alınmasın: hemen denensin ve kullanıcı hatayı görsün.
+    mutations: { networkMode: 'always' },
     queries: {
       staleTime: 15_000,
       retry: (count, err) => isTransient(err) && count < 2,

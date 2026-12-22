@@ -1,4 +1,4 @@
-import { type Check, type DiningTable, type Reservation } from '@sofra/shared';
+import { type Check, type FloorResponse, type Reservation } from '@sofra/shared';
 import { useQuery } from '@tanstack/react-query';
 import { TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
@@ -93,7 +93,8 @@ export function ReservationCard({ r, onEdit, onSeated }: {
 
 function PickTable({ r, loading, onClose, onPick }: { r: Reservation; loading: boolean; onClose: () => void; onPick: (id: string) => void }) {
   const [tableId, setTableId] = useState('');
-  const tables = useQuery({ queryKey: qk.tables(), queryFn: () => api.get<{ data: DiningTable[] }>('/tables') });
+  const floor = useQuery({ queryKey: qk.floor(), queryFn: () => api.get<FloorResponse>('/floor') });
+  const free = (floor.data?.tables ?? []).filter((t) => t.isActive && !t.check);
   return (
     <Dialog
       open
@@ -108,7 +109,7 @@ function PickTable({ r, loading, onClose, onPick }: { r: Reservation; loading: b
     >
       <Field label="Masa">
         <Select placeholder="Masa seçin" value={tableId} onChange={(e) => setTableId(e.target.value)}
-          options={(tables.data?.data ?? []).map((t) => ({ value: t.id, label: `${t.label} · ${t.seats} kişilik` }))} />
+          options={free.map((t) => ({ value: t.id, label: `${t.label} · ${t.seats} kişilik` }))} />
       </Field>
     </Dialog>
   );

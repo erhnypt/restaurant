@@ -1,3 +1,4 @@
+/* global document, window */
 // Ekran davranışı gerektiren senaryolar. api.mjs (MODE=full) aynı işletmede koşulduktan sonra çalıştırın.
 //   SLUG=sultan OWNER_EMAIL=... OWNER_PASSWORD=... node tests/senaryo/ui.mjs
 import { createRequire } from 'node:module';

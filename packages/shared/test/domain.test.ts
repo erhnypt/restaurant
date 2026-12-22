@@ -163,7 +163,9 @@ describe('slug, telefon, izin, sözleşme', () => {
   });
   it('istemci fiyatı sözleşmede yok; masada adisyon masa ister', () => {
     expect(checkCreateBody.safeParse({ channel: 'dine_in' }).success).toBe(false);
-    expect(checkCreateBody.safeParse({ channel: 'takeaway' }).success).toBe(true);
+    expect(checkCreateBody.safeParse({ channel: 'takeaway' }).success).toBe(false);
+    expect(checkCreateBody.safeParse({ channel: 'takeaway', customerName: 'Selin' }).success).toBe(true);
+    expect(checkCreateBody.safeParse({ channel: 'delivery', customerName: 'Selin' }).success).toBe(false);
   });
 });
 

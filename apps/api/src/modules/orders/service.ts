@@ -220,6 +220,16 @@ export async function addItems(ctx: Ctx, id: string, items: ItemInput[]): Promis
   return getOrder(ctx, id);
 }
 
+/** Kalemi kalmayan fiş iptal edilir: mutfakta boş beklemesin, adisyon iptalini engellemesin. */
+async function cancelIfEmpty({ tx }: Ctx, orderId: string, reason?: string): Promise<void> {
+  const rest = await tx.select({ voidedAt: orderItems.voidedAt }).from(orderItems).where(eq(orderItems.orderId, orderId));
+  if (rest.some((i) => !i.voidedAt)) return;
+  await tx
+    .update(orders)
+    .set({ status: 'cancelled', cancelledAt: new Date(), cancelReason: reason ?? 'Tüm kalemler silindi' })
+    .where(eq(orders.id, orderId));
+}
+
 export async function removeItem(
   ctx: Ctx,
   req: Parameters<typeof assertPermission>[0],
@@ -241,15 +251,11 @@ export async function removeItem(
 
   if (canEditOrderItems(order.status)) {
     await tx.delete(orderItems).where(eq(orderItems.id, itemId));
-    const rest = await tx.select().from(orderItems).where(eq(orderItems.orderId, id));
-    // Boş fiş mutfakta beklemesin.
-    if (!rest.some((i) => !i.voidedAt)) {
-      await tx
-        .update(orders)
-        .set({ status: 'cancelled', cancelledAt: new Date(), cancelReason: opts.reason ?? 'Tüm kalemler silindi' })
-        .where(eq(orders.id, id));
-    }
+    await cancelIfEmpty(ctx, id, opts.reason);
   } else {
+    if (opts.restock && order.status === 'served') {
+      throw new AppError('CONFLICT', { message: 'Servis edilmiş kalemin malzemesi stoğa geri verilemez.' });
+    }
     if (opts.restock && order.stockDeductedAt) await reverseItemStock(ctx, id, item!);
     await tx
       .update(orderItems)
@@ -258,6 +264,7 @@ export async function removeItem(
     await record(ctx, 'order.item_voided', 'order', id, {
       number: order.number, item: item!.name, qty: item!.qty, restock: !!opts.restock,
     });
+    await cancelIfEmpty(ctx, id, opts.reason);
   }
   await recomputeTotals(ctx, order.checkId);
   await maybeCloseCheck(ctx, order.checkId);

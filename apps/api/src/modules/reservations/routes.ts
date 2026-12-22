@@ -74,6 +74,12 @@ const countBy = <T extends string>(values: T[]) => {
   return [...map];
 };
 
+/** Telefon kapanırken geçen birkaç dakika için pay. */
+const PAST_GRACE_MS = 15 * 60_000;
+function assertNotPast(start: Date): void {
+  if (start.getTime() < Date.now() - PAST_GRACE_MS) throw invalid('startsAt', 'Geçmiş bir saate rezervasyon yapılamaz.');
+}
+
 export default async function routes(app: App): Promise<void> {
   const tags = ['reservations'];
 
@@ -143,6 +149,7 @@ export default async function routes(app: App): Promise<void> {
           guestId = known?.id ?? null;
         }
         const start = new Date(startsAt);
+        assertNotPast(start);
         const minutes = durationMin ?? (await settingsOf(ctx.tx)).defaultReservationMin;
         const [row] = await ctx.tx
           .insert(reservations)
@@ -186,6 +193,8 @@ export default async function routes(app: App): Promise<void> {
         };
         if (startsAt !== undefined || durationMin !== undefined) {
           const start = startsAt ? new Date(startsAt) : current.startsAt;
+          // Aynı saatle kaydetmek (süre, not düzeltmesi) geçmiş rezervasyonda da serbest.
+          if (Math.floor(start.getTime() / 60_000) !== Math.floor(current.startsAt.getTime() / 60_000)) assertNotPast(start);
           const length = durationMin ? durationMin * 60_000 : current.endsAt.getTime() - current.startsAt.getTime();
           Object.assign(set, { startsAt: start, endsAt: new Date(start.getTime() + length) });
         }
