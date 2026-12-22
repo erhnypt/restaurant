@@ -7,7 +7,9 @@ Sürüm: `claude/ecstatic-archimedes-2vmado` dalı, `f2735de`. Bilgisayardaki `~
 | Ortam | Durum |
 |---|---|
 | Bulut kopyası (temiz veritabanı) | Koşuldu |
-| Bilgisayardaki `sultan` işletmesi | **Koşulmadı**: otomatik mod, yerel işletmeye veri yazan koşumu engelledi |
+| Bilgisayardaki `sultan` işletmesi, API senaryoları | Onayınızla koşuldu: 105 geçti, 11 kaldı, 4 koşulmadı (bulut kopyasıyla aynı) |
+| Bilgisayarda İşletme planlı `deneme-rapor` | Koşuldu: 11 geçti, 3 kaldı (bulut kopyasıyla aynı) |
+| Bilgisayarda ekran senaryoları | **Koşulmadı**: otomatik mod engelledi |
 
 ## Özet (bulut kopyası)
 
