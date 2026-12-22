@@ -1,7 +1,12 @@
 # Dağıtım (tek VPS)
 
-> Bu dosyalar geliştirme ortamında yalnızca `docker compose config` ile doğrulandı: Docker daemon olmadığından
-> imajlar derlenmedi, Caddyfile/TLS ve yedek betikleri çalıştırılmadı. İlk kurulumu bir deneme alanında yapın.
+> **Ne denendi (Aralık 2026, x86_64 Linux, Docker 29 / Compose 5):** imajların derlenmesi, yığının boş veritabanından
+> açılması, wildcard alt alan adları, kayıt → giriş, `create-admin`, Caddy üzerinden SSE, güvenlik başlıkları/CSP
+> altında web (konsol hatasız), `backup.sh`, `restore.sh` ve aşağıdaki kurtarma adımları. TLS, Caddy'nin iç sertifika
+> otoritesiyle (`tls internal`) denendi.
+> **Denenmedi:** Cloudflare DNS-01 ile gerçek sertifika, gerçek alan adı/VPS, gerçek bir `rclone` uzak hedefi
+> (yalnızca yerel klasörle), 03:00 zamanlayıcısının tetiklenmesi. İlk kurulumda bunları kontrol edin.
+> Kendi bilgisayarınızda denemek için `infra/local.sh start` (README); o dosyalar sunucuda kullanılmaz.
 
 ## Gerekenler
 - Docker Engine + Compose eklentisi olan bir Linux sunucu (80 ve 443 açık). KVKK için tercihen Türkiye'de.
@@ -17,7 +22,9 @@ cp infra/.env.example infra/.env && chmod 600 infra/.env   # tüm boş alanları
 # sunucu dışı yedek: infra/backup/rclone/rclone.conf (rclone config ile üretin) ve RCLONE_REMOTE
 alias dc='docker compose --env-file infra/.env -f infra/docker-compose.yml'
 dc up -d --build
-dc ps            # postgres, api: healthy; migrate: exited (0)
+dc ps -a         # postgres, api: healthy; migrate: exited (0)
+dc logs caddy    # "certificate obtained successfully" görülmeli (ilk sertifika 1-2 dakika sürebilir)
+curl https://alanadiniz.com/api/v1/health
 ```
 Veritabanı rolleri yalnızca **ilk** açılışta (`infra/postgres/init-roles.sh`) kurulur. Sonradan parola
 değiştirmek için hem `ALTER ROLE` çalıştırın hem `infra/.env` dosyasını güncelleyin.
@@ -37,7 +44,8 @@ Uygulanmış bir migration dosyası değiştirilemez; yeni `NNNN_*.sql` ekleyin.
 ## Yedek ve geri yükleme
 - Her gece 03:00'te `pg_dump -Fc`, `age` ile şifreli, `rclone` ile sunucu dışına (7 günlük, 4 haftalık, 6 aylık).
 - Elle yedek: `dc exec backup backup.sh`. Hataları `dc logs backup` ile izleyin (ayrıca uyarı kurulmadı).
-- **Aylık deneme:** yedeği özel anahtarın olduğu güvenli bir ortamda (sunucuda `age` kurulu olmalı) açın:
+- **Aylık deneme:** yedeği özel anahtarın olduğu güvenli bir ortamda açın. `restore.sh` sunucuda `age` ister
+  (`apt install age`):
   ```sh
   docker cp "$(dc ps -q backup)":/backups/daily/<dosya> .
   infra/restore.sh <dosya> yedek.key            # sofra_restore veritabanına açar, sayıları yazdırır
@@ -45,7 +53,14 @@ Uygulanmış bir migration dosyası değiştirilemez; yeni `NNNN_*.sql` ekleyin.
   ```
   Anahtarı denemeden sonra sunucudan silin.
 - Gerçek kurtarma: `dc stop api` → yedeği `sofra_restore`'a açın →
-  `ALTER DATABASE sofra RENAME TO sofra_old; ALTER DATABASE sofra_restore RENAME TO sofra;` → `dc start api`.
+  adlarını değiştirin → `dc start api`. Girişi denedikten sonra eskisini silin.
+  ```sh
+  dc stop api
+  infra/restore.sh <dosya> yedek.key
+  dc exec postgres psql -U postgres -c 'ALTER DATABASE sofra RENAME TO sofra_old' -c 'ALTER DATABASE sofra_restore RENAME TO sofra'
+  dc start api
+  dc exec postgres dropdb -U postgres sofra_old
+  ```
 
 ## Ortam değişkenleri
 `infra/.env.example` içinde. Uygulama açılışta doğrular; üretimde sır varsayılanı yoktur.
@@ -58,6 +73,7 @@ Havale/EFT bilgisi (`BILLING_*`) üçü birlikte verilirse abonelik ekranında g
 - İptal edilen fatura, sonraki iş çalışmasında yeniden açılır (yeniden düzenleme).
 
 ## İşletim notları
+- Güvenlik başlıkları ve yönlendirme `infra/sofra.caddy` içindedir (üretim ve yerel deneme ortak); TLS ve log `infra/Caddyfile`.
 - Tek API kopyası varsayılır: hız sınırı ve kiracı önbelleği bellektedir.
 - Erişim logu 90 gün saklanmalı; Compose günlükleri boyuta göre döner, süreye göre değil.
 - İzleme: `https://alanadiniz.com/api/v1/health` adresini dışarıdan yoklayın.

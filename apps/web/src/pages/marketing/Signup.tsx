@@ -84,7 +84,7 @@ export function SignupPage({ host }: { host: HostInfo }) {
           <Field label="E-posta" error={errors.email?.message}>
             <Input type="email" autoComplete="email" {...form.register('email')} />
           </Field>
-          <Field label="Telefon" error={errors.phone?.message}>
+          <Field label="Telefon" error={errors.phone && 'Geçerli bir telefon numarası girin.'}>
             <Input type="tel" autoComplete="tel" placeholder="05xx xxx xx xx" {...form.register('phone')} />
           </Field>
         </div>

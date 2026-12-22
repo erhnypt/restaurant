@@ -1,0 +1,11 @@
+# Yalnızca kendi bilgisayarında deneme (docker-compose.local.yml): düz HTTP, TLS ve alan adı yok.
+{
+	auto_https off
+	admin off
+}
+
+import sofra.caddy
+
+:80 {
+	import sofra
+}

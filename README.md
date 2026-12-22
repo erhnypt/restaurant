@@ -6,7 +6,28 @@ personel ve vardiya, raporlar. Abonelikler `admin.` panelinden yönetilir. Andro
 
 Fastify + PostgreSQL 16 (satır düzeyinde kiracı yalıtımı) · React + Vite · TypeScript.
 
-## Yerelde çalıştırma
+## Kendi bilgisayarında denemek (yalnızca Docker)
+
+Docker Desktop açıkken depo klasöründe:
+
+```sh
+infra/local.sh start    # ilk seferde imajları derler, birkaç dakika sürebilir
+```
+
+Chrome, Edge ya da Firefox ile **http://demo.localhost:8080** (`sahip@demo.test` / `demo-parola-2026`) ve
+**http://admin.localhost:8080** (`admin@sofra.local` / `sofra-admin-2026`). Demo verisi kendiliğinden yüklenir;
+doldurulacak ayar yoktur. Uygulama yalnızca bu bilgisayardan (127.0.0.1) erişilebilir.
+
+| Komut | Ne yapar |
+|---|---|
+| `infra/local.sh stop` | Durdurur, verileriniz kalır |
+| `infra/local.sh reset` | Veritabanını siler, demo verisini bugünün tarihiyle yeniden kurar |
+| `infra/local.sh logs` / `status` | Günlükler / durum |
+
+Kod güncellendiğinde `start` yeniden derler. 8080 doluysa: `SOFRA_PORT=8090 infra/local.sh start`.
+Bu kurulum sunucu için değildir ([Sunucuya kurulum](#sunucuya-kurulum)).
+
+## Geliştirme (Node ile)
 
 Gerekenler: Node 22, PostgreSQL 16.
 
@@ -49,6 +70,6 @@ Mimari: [`docs/02-mimari-plan.md`](docs/02-mimari-plan.md). Kod kuralları: [`CL
 - E-posta/SMS gönderilmez; şifre sıfırlama bağlantısını işletme sahibi ya da platform yöneticisi iletir.
 - Kapanmış adisyon yeniden açılamaz, iade girilemez. Dönem ortası plan değişikliğinde fark hesaplanmaz.
 - Android uygulaması henüz yazılmadı; API'si hazır.
-- Docker imajları ve sunucu kurulumu gerçek bir VPS'te denenmedi.
+- Sunucu kurulumu gerçek bir VPS, alan adı ve Cloudflare sertifikasıyla henüz denenmedi (bkz. `docs/dagitim.md`).
 - Tek API kopyası varsayılır (hız sınırı ve kiracı önbelleği bellekte tutulur).
 - İptal edilen oturumun açık canlı bağlantısı en çok 15 dakika sürer; bağlantı yalnızca konu ve kayıt kimliği taşır.

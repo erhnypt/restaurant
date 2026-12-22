@@ -660,6 +660,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exit(1);
   }
   initPools({ appUrl: config.DATABASE_URL_APP, platformUrl: config.DATABASE_URL_PLATFORM, max: 4 });
+  // --if-missing: demo verisi zaten varsa dokunma (yerel kurulum her açılışta çağırır). `ikinci` en son kurulur.
+  if (process.argv.includes('--if-missing')) {
+    const found = await withPlatform((tx) => tx.select({ id: s.tenants.id }).from(s.tenants).where(eq(s.tenants.slug, 'ikinci')));
+    if (found.length) {
+      await closePools();
+      console.log('Demo verisi zaten var; atlandı.');
+      process.exit(0);
+    }
+  }
   const started = Date.now();
   await seed();
   await closePools();

@@ -17,4 +17,6 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   });
 }
 
-await app.listen({ port: config.API_PORT, host: config.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1' });
+// API_HOST: kapsayıcıda geliştirme kipiyle çalışırken (infra/docker-compose.local.yml) 0.0.0.0 gerekir.
+const host = process.env.API_HOST || (config.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+await app.listen({ port: config.API_PORT, host });

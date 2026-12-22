@@ -1,0 +1,97 @@
+# YALNIZCA kendi bilgisayarında deneme. Sunucuda KULLANMAYIN: parolalar bellidir, TLS yoktur,
+# uygulama geliştirme kipinde çalışır. Yalnızca 127.0.0.1'e bağlanır.
+# Kullanım: infra/local.sh start | stop | reset
+name: sofra-local
+
+# İmajı yalnızca `api` derler; diğerleri aynısını kullanır (aynı etikete paralel derleme bazı Docker
+# Desktop sürümlerinde "already exists" hatası verir).
+x-api-image: &api-image
+  image: sofra-local-api
+  pull_policy: never
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '10m', max-file: '3' }
+
+x-api-env: &api-env
+  NODE_ENV: development
+  BASE_DOMAIN: localhost
+  PUBLIC_SCHEME: http
+  PUBLIC_PORT: '${SOFRA_PORT:-8080}'
+  DATABASE_URL_OWNER: postgres://sofra_owner:local@postgres:5432/sofra
+  DATABASE_URL_APP: postgres://sofra_app:local@postgres:5432/sofra
+  DATABASE_URL_PLATFORM: postgres://sofra_platform:local@postgres:5432/sofra
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_PASSWORD: local
+      SOFRA_OWNER_PASSWORD: local
+      SOFRA_APP_PASSWORD: local
+      SOFRA_PLATFORM_PASSWORD: local
+      SOFRA_BACKUP_PASSWORD: local
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init-roles.sh:/docker-entrypoint-initdb.d/10-sofra.sh:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U postgres -d sofra']
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  migrate:
+    <<: *api-image
+    restart: 'no'
+    command: ['node', 'apps/api/dist/cli/migrate.js']
+    environment: *api-env
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Demo verisini bir kez yükler (varsa atlar).
+  seed:
+    <<: *api-image
+    restart: 'no'
+    command: ['node', 'apps/api/dist/cli/seed.js', '--if-missing']
+    environment: *api-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  api:
+    image: sofra-local-api
+    build:
+      context: ..
+      dockerfile: infra/api.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      <<: *api-env
+      API_HOST: 0.0.0.0
+      API_PORT: '3000'
+      SIGNUP_LIMIT_PER_HOUR: '100'
+    depends_on:
+      seed: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  web:
+    image: sofra-local-web
+    build:
+      context: ..
+      dockerfile: infra/caddy.Dockerfile
+      target: local
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      - '127.0.0.1:${SOFRA_PORT:-8080}:80'
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
