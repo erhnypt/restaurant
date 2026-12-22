@@ -434,7 +434,7 @@ komut="sudo docker compose --env-file infra/.env -f infra/docker-compose.yml"
 cat <<MSG
 
 ==================== KURULUM TAMAM ====================
-Tanıtım ve işletme kaydı : https://$alan
+Tanıtım sitesi           : https://$alan
 Yönetim paneli           : https://admin.$alan
 İşletme adresleri        : https://<isletme>.$alan
 API (Android)            : https://api.$alan/api/v1
@@ -442,7 +442,8 @@ Sağlık kontrolü          : https://$alan/api/v1/health
 
 Sonraki adımlar
   1. Yönetim paneline geçici şifreyle girin.
-  2. https://$alan adresinden bir deneme işletmesi açın.
+  2. İşletmeler > Yeni işletme ile ilk işletmeyi açın
+     (herkese açık kayıt kapalıdır; açmak için infra/.env içinde PUBLIC_SIGNUP=true).
   3. Sağlık adresini bir izleme hizmetiyle (ör. UptimeRobot) yoklayın.
   4. Özel yedek anahtarını sakladığınızdan emin olun.
 

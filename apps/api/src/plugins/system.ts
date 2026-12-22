@@ -23,6 +23,7 @@ export async function systemRoutes(app: App): Promise<void> {
       minAndroidVersion: app.config.MIN_ANDROID_VERSION,
       baseDomain: app.config.BASE_DOMAIN,
       trialDays: app.config.TRIAL_DAYS,
+      publicSignup: app.config.PUBLIC_SIGNUP,
     }),
   );
 }

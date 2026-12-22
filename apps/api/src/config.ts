@@ -26,6 +26,8 @@ const schema = z.object({
   BILLING_ACCOUNT_NAME: z.string().trim().default(''),
   BILLING_BANK_NAME: z.string().trim().default(''),
   BILLING_IBAN: z.string().trim().default(''),
+  /** Herkese açık kayıt (POST /public/signup). Kapalıyken işletmeleri yalnızca platform yöneticisi açar. */
+  PUBLIC_SIGNUP: z.preprocess((v) => (v === '' ? undefined : v), z.stringbool().default(false)),
   /** IP başına saatlik kayıt. Üretimde her zaman 5'tir (aşağıda); yalnızca e2e koşusu yükseltir. */
   SIGNUP_LIMIT_PER_HOUR: z.coerce.number().int().min(1).default(5),
   DB_POOL_MAX: z.coerce.number().int().min(1).default(10),

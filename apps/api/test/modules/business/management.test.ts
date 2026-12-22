@@ -2,12 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadConfig } from '../../../src/config';
 import type { App } from '../../../src/types';
 import {
-  createTestApp, createTestTenant, ensurePools, injectAs, loginAs, ownerQuery, type Session,
+  createTestApp, createTestTenant, ensurePools, injectAs, loginAs, ownerQuery, testConfig, type Session,
 } from '../../helpers';
 
 let app: App;
 beforeAll(async () => {
-  app = await createTestApp();
+  app = await createTestApp({ config: { ...testConfig(), PUBLIC_SIGNUP: true } });
   ensurePools();
 });
 afterAll(() => app.close());

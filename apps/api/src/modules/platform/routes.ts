@@ -2,7 +2,7 @@ import {
   changePlanBody, extendTrialBody, idParams, invoicePayBody, invoiceVoidBody, noContent, okResponse, planCreateBody, planSchema,
   planUpdateBody, platformAdminSchema, platformAuditQuery, platformAuditResponse, platformInvoiceListQuery,
   platformInvoiceListResponse, platformInvoiceSchema, platformLoginBody, platformPlanListResponse, platformStatsResponse,
-  platformTenantDetailResponse, platformTenantListQuery, platformTenantListResponse, platformTenantUpdateBody,
+  platformTenantCreateBody, platformTenantCreateResponse, platformTenantDetailResponse, platformTenantListQuery, platformTenantListResponse, platformTenantUpdateBody,
   resetOwnerResponse, suspendBody,
 } from '@sofra/shared';
 import type { FastifyRequest } from 'fastify';
@@ -53,6 +53,18 @@ export default async function routes(app: App): Promise<void> {
     config,
     schema: { operationId: 'listPlatformTenants', tags, querystring: platformTenantListQuery, response: { 200: platformTenantListResponse } },
   }, (req) => tenantsService.list(req.query));
+
+  app.post('/platform/tenants', {
+    config,
+    schema: {
+      operationId: 'createPlatformTenant', tags, body: platformTenantCreateBody,
+      response: { 201: platformTenantCreateResponse },
+    },
+  }, async (req, reply) => {
+    const result = await tenantsService.create(app.config, admin(req), req.body);
+    reply.code(201);
+    return result;
+  });
 
   app.get('/platform/tenants/:id', {
     config,

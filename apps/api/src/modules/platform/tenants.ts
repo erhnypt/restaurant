@@ -1,8 +1,10 @@
 /** Platform: işletme listesi, detay ve abonelik işlemleri. */
+import { randomBytes } from 'node:crypto';
 import { and, asc, desc, eq, ilike, isNull, or, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import {
-  anchorDayOf, computeSubscription, type platformTenantListQuery, type platformTenantUpdateBody, type SubscriptionStatus,
+  anchorDayOf, computeSubscription, type platformTenantCreateBody, type platformTenantListQuery, type platformTenantUpdateBody,
+  type SubscriptionStatus,
 } from '@sofra/shared';
 import { publicUrl, type Config } from '../../config';
 import { billingPayments, invoices, plans, refreshTokens, subscriptions, tenants, tenantSettings, users } from '../../db/schema';
@@ -10,12 +12,14 @@ import { withPlatform, type Tx } from '../../db/withPlatform';
 import { AppError, found } from '../../lib/errors';
 import { notify } from '../../lib/notify';
 import { decodeKeyset, encodeCursor } from '../../lib/pagination';
+import { hashPassword } from '../../lib/password';
 import { createPasswordResetToken } from '../../lib/passwordReset';
 import { iso } from '../../lib/serialize';
 import { subscriptionSummary } from '../../lib/subscriptionSummary';
 import { invalidateTenantCache, resolveTenant } from '../../plugins/tenant';
 import { ensureBilling, voidOpenInvoice, type SubscriptionRow } from '../../jobs/billing';
 import type { PlatformAdminContext } from '../../types';
+import { loginUrlFor, provisionTenant } from '../public/service';
 import { toInvoice, toPayment } from '../subscription/serialize';
 import { platformAudit } from './service';
 
@@ -129,6 +133,42 @@ export async function detail(id: string) {
     invoices: data.invoiceRows.map(toInvoice),
     payments: data.paymentRows.map(toPayment),
   };
+}
+
+/**
+ * Panelden işletme açma. Geçici şifre yalnızca yanıtta döner; loglanmaz, denetim kaydına yazılmaz.
+ * Idempotency-Key kullanılmaz (saklanan yanıt şifreyi içerirdi): yineleme 409 SLUG_TAKEN alır,
+ * yanıtı kaybolan istek için işletme detayındaki "Sahip şifre bağlantısı" kullanılır.
+ */
+export async function create(config: Config, admin: PlatformAdminContext, body: z.output<typeof platformTenantCreateBody>) {
+  const temporaryPassword = randomBytes(12).toString('base64url');
+  const passwordHash = await hashPassword(temporaryPassword);
+
+  const id = await withPlatform(async (tx) => {
+    const [plan] = await tx.select().from(plans).where(eq(plans.id, body.planId));
+    if (!plan) throw new AppError('INVALID_REFERENCE');
+    const { tenantId, subscription } = await provisionTenant(tx, {
+      businessName: body.businessName,
+      slug: body.slug,
+      ownerName: body.name,
+      email: body.email,
+      phone: body.phone,
+      mustChangePassword: true,
+      trialDays: body.trialDays,
+      isTrial: body.trialDays > 0,
+      passwordHash,
+      plan,
+    });
+    // Denemesizde ilk fatura saatlik işi beklemeden açılır.
+    if (body.trialDays === 0) await rebill(tx, config, subscription, false);
+    await platformAudit(tx, admin, tenantId, 'tenant.created', 'tenant', tenantId, {
+      plan: plan.code,
+      trialDays: body.trialDays,
+    });
+    return tenantId;
+  });
+
+  return { id, slug: body.slug, email: body.email, loginUrl: loginUrlFor(config, body.slug, body.email), temporaryPassword };
 }
 
 /** Abonelik satırını kilitler, değişikliği uygular, önbelleği temizler ve güncel detayı döndürür. */

@@ -4,6 +4,7 @@ export interface HostInfo {
   slug: string | null;
   baseDomain: string;
   trialDays: number;
+  publicSignup: boolean;
 }
 
 export function parseHost(hostname: string, baseDomain: string): { surface: Surface; slug: string | null } {

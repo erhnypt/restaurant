@@ -9,17 +9,18 @@ import { LegalPage } from '../pages/marketing/Legal';
 import { PricingPage } from '../pages/marketing/Pricing';
 import { FindTenantPage } from '../pages/marketing/FindTenant';
 import { SignupPage } from '../pages/marketing/Signup';
+import { SignupClosedPage } from '../pages/marketing/SignupClosed';
 
 export default function MarketingApp({ host }: { host: HostInfo }) {
   const [router] = useState(() =>
     createBrowserRouter([
       {
-        element: <MarketingLayout />,
+        element: <MarketingLayout host={host} />,
         errorElement: <RouteError />,
         children: [
           { path: '/', element: <HomePage host={host} /> },
           { path: '/fiyatlar', element: <PricingPage host={host} /> },
-          { path: '/kayit', element: <SignupPage host={host} /> },
+          { path: '/kayit', element: host.publicSignup ? <SignupPage host={host} /> : <SignupClosedPage /> },
           { path: '/giris', element: <FindTenantPage host={host} /> },
           { path: '/kvkk', element: <LegalPage doc="kvkk" /> },
           { path: '/kosullar', element: <LegalPage doc="terms" /> },

@@ -2,12 +2,13 @@ import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
 import { Brand } from '../../app/Brand';
 import { ThemeButton } from '../../app/ThemeButton';
 import { cn } from '../../lib/cn';
+import type { HostInfo } from '../../lib/host';
 import { buttonStyles } from '../../ui';
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   cn('hit inline-flex h-[42px] items-center rounded-full px-5 font-semibold after:!inset-x-0', isActive ? 'bg-primary text-on-primary' : 'hover:bg-surface-2');
 
-export function MarketingLayout() {
+export function MarketingLayout({ host }: { host: HostInfo }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <header>
@@ -21,7 +22,7 @@ export function MarketingLayout() {
           </nav>
           <div className="flex items-center gap-2 sm:ml-auto">
             <ThemeButton />
-            <Link to="/kayit" className={buttonStyles({ variant: 'primary' })}>Ücretsiz dene</Link>
+            {host.publicSignup && <Link to="/kayit" className={buttonStyles({ variant: 'primary' })}>Ücretsiz dene</Link>}
           </div>
         </div>
       </header>

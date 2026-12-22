@@ -56,6 +56,7 @@ services:
       DATABASE_URL_APP: postgres://sofra_app:${SOFRA_APP_PASSWORD:?}@postgres:5432/sofra
       DATABASE_URL_PLATFORM: postgres://sofra_platform:${SOFRA_PLATFORM_PASSWORD:?}@postgres:5432/sofra
       JWT_SECRET: ${JWT_SECRET:?}
+      PUBLIC_SIGNUP: ${PUBLIC_SIGNUP:-false}
       TRIAL_DAYS: ${TRIAL_DAYS:-14}
       SAAS_VAT_BP: ${SAAS_VAT_BP:-2000}
       LOG_LEVEL: ${LOG_LEVEL:-info}

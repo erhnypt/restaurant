@@ -11,6 +11,7 @@ export const ERRORS = {
   SUBSCRIPTION_SUSPENDED: [402, 'Abonelik askıya alındı.'],
   PASSWORD_CHANGE_REQUIRED: [403, 'Devam etmek için önce şifrenizi değiştirin.'],
   FORBIDDEN: [403, 'Bu işlem için yetkiniz yok.'],
+  SIGNUP_DISABLED: [403, 'Herkese açık kayıt kapalı. Hesap açtırmak için bizimle iletişime geçin.'],
   ORIGIN_MISMATCH: [403, 'İstek kaynağı doğrulanamadı.'],
   PLAN_LIMIT_REACHED: [403, 'Planınızın sınırına ulaştınız.'],
   FEATURE_NOT_IN_PLAN: [403, 'Bu özellik planınızda yok.'],

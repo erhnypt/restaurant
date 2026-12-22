@@ -9,6 +9,8 @@ export const metaResponse = z.object({
   minAndroidVersion: z.int(),
   baseDomain: z.string(),
   trialDays: z.int(),
+  /** false: kayıt formu gizlenir, POST /public/signup 403 döner. */
+  publicSignup: z.boolean(),
 });
 export const publicPlansResponse = listOf(planSchema);
 export const publicTenantResponse = z.object({ slug: z.string(), name: z.string() }).meta({ id: 'PublicTenant' });

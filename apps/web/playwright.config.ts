@@ -12,7 +12,7 @@ process.env.API_PORT ??= '3100';
 const webPort = Number(process.env.WEB_PORT);
 const apiPort = Number(process.env.API_PORT);
 const executablePath = process.env.PW_CHROMIUM && existsSync(process.env.PW_CHROMIUM) ? process.env.PW_CHROMIUM : undefined;
-const env = { API_PORT: String(apiPort), WEB_PORT: String(webPort), PUBLIC_PORT: String(webPort), SIGNUP_LIMIT_PER_HOUR: '1000', LOG_LEVEL: 'warn' };
+const env = { API_PORT: String(apiPort), WEB_PORT: String(webPort), PUBLIC_PORT: String(webPort), SIGNUP_LIMIT_PER_HOUR: '1000', PUBLIC_SIGNUP: 'true', LOG_LEVEL: 'warn' };
 
 export default defineConfig({
   testDir: './e2e',

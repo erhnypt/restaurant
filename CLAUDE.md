@@ -16,6 +16,8 @@ Sözleşme: `docs/02-mimari-plan.md` (bölüm 0-6). Envanter: `docs/01-tarama-ra
 
 `0001_init.sql` değiştiyse yerel DB'yi yeniden kurun (`drop database sofra`, sonra `db:setup && db:migrate`).
 
+`PUBLIC_SIGNUP` (varsayılan `false`) herkese açık kaydı açar; e2e `true` ile koşar.
+
 `SIGNUP_LIMIT_PER_HOUR` yalnızca geliştirme/test içindir; üretimde her zaman 5.
 
 ## Kurallar
@@ -116,6 +118,7 @@ export default async function routes(app: App): Promise<void> {
 | `/public/plans`, `tenants/:slug`, `slug-available`, `signup` (hepsi `public, tenant:false`) | `publicPlansResponse`, `publicTenantResponse`, `slugAvailableResponse`, `signupResponse` (201) |
 | `/platform/auth/login`, `/platform/me`; `logout` | `platformAdminSchema`; `okResponse` |
 | `/platform/stats`, `tenants`, `tenants/:id*` | `platformStatsResponse`, `platformTenantListResponse`, `platformTenantDetailResponse`; reset-owner → `resetOwnerResponse` |
+| `POST /platform/tenants` | `platformTenantCreateResponse` (201; geçici şifre yalnızca burada) |
 | `/platform/invoices*`, `plans`, `audit` | `platformInvoiceListResponse`/`platformInvoiceSchema`, `platformPlanListResponse`/`planSchema`, `platformAuditResponse` |
 
 Silme uçları `204` (`noContent`); `DELETE /orders/:id/items/:itemId` → `orderSchema`,

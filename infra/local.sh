@@ -15,12 +15,13 @@ start() {
   cat <<MSG
 
 Hazır. Chrome, Edge veya Firefox ile açın:
-  Tanıtım ve kayıt : http://localhost:$port
+  Tanıtım          : http://localhost:$port
   Demo işletme     : http://demo.localhost:$port     sahip@demo.test / demo-parola-2026
                      (mudur@ kasa@ garson@ mutfak@demo.test, aynı şifre)
   İkinci işletme   : http://ikinci.localhost:$port   sahip@ikinci.test / demo-parola-2026
   Yönetim paneli   : http://admin.localhost:$port    admin@sofra.local / sofra-admin-2026
 
+Yeni işletme: Yönetim paneli > İşletmeler > Yeni işletme
 Durdurmak: infra/local.sh stop    Sıfırlamak: infra/local.sh reset
 MSG
 }

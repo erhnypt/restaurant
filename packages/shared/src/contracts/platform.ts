@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { listOf, pageOf, pageQuery, zDateTime, zDateTimeInput, zEmail, zId, zMoney, zName, zNote, zShortText } from './common';
 import { billingMethodSchema, invoiceStatusSchema, planFeatureSchema, subscriptionStatusSchema } from './enums';
 import { activitySchema } from './overview';
+import { signupBody } from './public';
 import { billingPaymentSchema, invoiceSchema, planSchema, subscriptionSummarySchema } from './subscription';
 import { resetLinkResponse } from './users';
 
@@ -51,6 +52,22 @@ export const platformTenantDetailResponse = z.object({
   invoices: z.array(invoiceSchema),
   payments: z.array(billingPaymentSchema),
 });
+/** Panelden işletme açma. Alan kuralları herkese açık kayıtla aynıdır; sahip şifresini sunucu üretir. */
+export const platformTenantCreateBody = signupBody
+  .pick({ businessName: true, slug: true, name: true, email: true, phone: true })
+  .extend({
+    planId: zId,
+    /** 0: denemesiz; ilk fatura hemen açılır. */
+    trialDays: z.int().min(0).max(90),
+  });
+export const platformTenantCreateResponse = z.object({
+  id: zId,
+  slug: z.string(),
+  email: z.string(),
+  loginUrl: z.string(),
+  /** Yalnızca bu yanıtta döner; saklanmaz. */
+  temporaryPassword: z.string(),
+});
 export const platformTenantUpdateBody = z.object({ name: zName, cancelAtPeriodEnd: z.boolean() }).partial();
 export const suspendBody = z.object({ reason: zNote.min(1) });
 export const extendTrialBody = z.object({ days: z.int().min(1).max(90) });
@@ -96,6 +113,8 @@ export const platformAuditResponse = pageOf(
   activitySchema.omit({}).extend({ tenantId: zId.nullable(), tenantName: z.string().nullable() }).meta({ id: 'PlatformAuditEntry' }),
 );
 
+export type PlatformTenantCreateBody = z.input<typeof platformTenantCreateBody>;
+export type PlatformTenantCreateResponse = z.infer<typeof platformTenantCreateResponse>;
 export type PlatformAdmin = z.infer<typeof platformAdminSchema>;
 export type PlatformStats = z.infer<typeof platformStatsResponse>;
 export type PlatformTenant = z.infer<typeof platformTenantSchema>;

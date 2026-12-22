@@ -4,7 +4,7 @@ import type { z } from 'zod';
 import { anchorDayOf, checkSlug, DEFAULT_TIMEZONE, normalizePhone, type signupBody } from '@sofra/shared';
 import { publicUrl, type Config } from '../../config';
 import { plans, subscriptions, tenants, tenantSettings, users } from '../../db/schema';
-import { withPlatform } from '../../db/withPlatform';
+import { withPlatform, type Tx } from '../../db/withPlatform';
 import { audit } from '../../lib/audit';
 import { hashPassword } from '../../lib/password';
 
@@ -32,28 +32,80 @@ export async function slugAvailable(slug: string) {
   return row ? { slug, available: false, reason: 'taken' as const } : { slug, available: true };
 }
 
-/** İşletme + ayarlar + deneme aboneliği + owner tek transaction'da. Slug çakışması 409 SLUG_TAKEN olur. */
-export async function signup(config: Config, body: z.output<typeof signupBody>) {
-  const passwordHash = await hashPassword(body.password);
+export interface NewTenant {
+  businessName: string;
+  slug: string;
+  ownerName: string;
+  email: string;
+  phone: string;
+  mustChangePassword: boolean;
+  trialDays: number;
+  /** Deneme aboneliği mi; false ise dönem hemen biter ve ödeme beklenir (past_due). */
+  isTrial: boolean;
+}
+
+/**
+ * İşletme + ayarlar + abonelik + owner; herkese açık kayıt ve platform paneli ortak kullanır.
+ * Çağıranın transaction'ında çalışır. Slug çakışması 409 SLUG_TAKEN olur.
+ */
+export async function provisionTenant(
+  tx: Tx,
+  input: NewTenant & { passwordHash: string; plan: typeof plans.$inferSelect },
+) {
+  const { plan, trialDays, isTrial } = input;
   const tenantId = uuidv7();
   const userId = uuidv7();
-  const paidThrough = new Date(Date.now() + config.TRIAL_DAYS * 86_400_000);
+  const paidThrough = new Date(Date.now() + trialDays * 86_400_000);
+  const phone = normalizePhone(input.phone) ?? input.phone;
+
+  await tx.insert(tenants).values({ id: tenantId, slug: input.slug, name: input.businessName });
+  await tx.insert(tenantSettings).values({ tenantId, phone, email: input.email });
+  const [subscription] = await tx
+    .insert(subscriptions)
+    .values({
+      tenantId,
+      planId: plan.id,
+      status: isTrial ? 'trialing' : 'past_due',
+      isTrial,
+      paidThrough,
+      anchorDay: anchorDayOf(paidThrough, DEFAULT_TIMEZONE),
+      priceMonthly: plan.priceMonthly,
+    })
+    .returning();
+  await tx.insert(users).values({
+    id: userId,
+    tenantId,
+    email: input.email,
+    name: input.ownerName,
+    role: 'owner',
+    passwordHash: input.passwordHash,
+    mustChangePassword: input.mustChangePassword,
+  });
+  return { tenantId, userId, subscription: subscription! };
+}
+
+export const loginUrlFor = (config: Config, slug: string, email: string) =>
+  publicUrl(config, slug, `/giris?email=${encodeURIComponent(email)}`);
+
+/** Herkese açık kayıt: deneme aboneliği, sahibin seçtiği şifre. */
+export async function signup(config: Config, body: z.output<typeof signupBody>) {
+  const passwordHash = await hashPassword(body.password);
 
   await withPlatform(async (tx) => {
     const all = await tx.select().from(plans).orderBy(asc(plans.sort));
     const plan = all.find((p) => p.code === 'pro') ?? all.find((p) => p.isPublic)!;
-    await tx.insert(tenants).values({ id: tenantId, slug: body.slug, name: body.businessName });
-    await tx.insert(tenantSettings).values({ tenantId, phone: normalizePhone(body.phone) ?? body.phone, email: body.email });
-    await tx.insert(subscriptions).values({
-      tenantId,
-      planId: plan.id,
-      status: 'trialing',
+    const { tenantId, userId } = await provisionTenant(tx, {
+      businessName: body.businessName,
+      slug: body.slug,
+      ownerName: body.name,
+      email: body.email,
+      phone: body.phone,
+      mustChangePassword: false,
+      trialDays: config.TRIAL_DAYS,
       isTrial: true,
-      paidThrough,
-      anchorDay: anchorDayOf(paidThrough, DEFAULT_TIMEZONE),
-      priceMonthly: plan.priceMonthly,
+      passwordHash,
+      plan,
     });
-    await tx.insert(users).values({ id: userId, tenantId, email: body.email, name: body.name, role: 'owner', passwordHash });
     await audit(tx, {
       tenantId,
       actor: { type: 'user', id: userId, name: body.name },
@@ -64,9 +116,5 @@ export async function signup(config: Config, body: z.output<typeof signupBody>) 
     });
   });
 
-  return {
-    slug: body.slug,
-    email: body.email,
-    loginUrl: publicUrl(config, body.slug, `/giris?email=${encodeURIComponent(body.email)}`),
-  };
+  return { slug: body.slug, email: body.email, loginUrl: loginUrlFor(config, body.slug, body.email) };
 }

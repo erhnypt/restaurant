@@ -30,6 +30,7 @@ export function App() {
       ...parseHost(window.location.hostname, meta.data.baseDomain),
       baseDomain: meta.data.baseDomain,
       trialDays: meta.data.trialDays,
+      publicSignup: meta.data.publicSignup,
     };
     const Surface = host.surface === 'tenant' ? Tenant : host.surface === 'admin' ? Admin : Marketing;
     body = <Surface host={host} />;

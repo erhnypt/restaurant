@@ -179,3 +179,67 @@ test('admin ödeme işaretler → kiracı bandı kalkar; askı ekranı', async (
   await expect(page.getByRole('heading', { level: 1, name: 'Ayarlar' })).toBeVisible({ timeout: 25_000 });
   await staff.context().close();
 });
+
+test('panelden işletme açma → sahip geçici şifreyle girer → şifre değiştirir', async ({ page, browser }) => {
+  watch(page);
+  const newSlug = `panel-${run}`;
+  const email = `panel-${run}@ornek.test`;
+  await page.goto(at('admin', '/giris'));
+  await page.getByLabel('E-posta').fill(admin.email);
+  await page.getByLabel('Şifre').fill(admin.password);
+  await page.getByRole('button', { name: 'Giriş yap' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Özet' })).toBeVisible();
+  await page.goto(at('admin', '/isletmeler'));
+
+  await page.getByRole('button', { name: 'Yeni işletme' }).click();
+  const form = page.getByRole('dialog', { name: 'Yeni işletme' });
+  await form.getByLabel('İşletme adı').fill('Panel Şubesi');
+  await expect(form.getByLabel('İşletme adresi')).toHaveValue('panel-subesi');
+  await form.getByLabel('İşletme adresi').fill(slug);
+  await expect(form.getByText('Bu adres kullanımda.')).toBeVisible();
+  await expect(form.getByRole('button', { name: 'İşletmeyi aç' })).toBeDisabled();
+  await form.getByLabel('İşletme adresi').fill(newSlug);
+  await expect(form.getByTestId('slug-status')).toContainText('kullanılabilir');
+  await form.getByLabel('Sahip adı soyadı').fill('Panel Sahibi');
+  await form.getByLabel('Sahip e-postası').fill(email);
+  await form.getByLabel('Telefon').fill('05321234567');
+  await expect(form.getByLabel('Plan')).not.toHaveValue('');
+  await form.getByRole('button', { name: 'İşletmeyi aç' }).click();
+
+  await expect(form.getByRole('alert')).toContainText('yalnızca şimdi gösteriliyor');
+  await expect(form.getByRole('textbox', { name: 'İşletme adresi' })).toHaveValue(at(newSlug));
+  await expect(form.getByRole('textbox', { name: 'Sahip e-postası' })).toHaveValue(email);
+  const temporary = await form.getByRole('textbox', { name: 'Geçici şifre' }).inputValue();
+  await form.getByRole('button', { name: 'Kapat' }).click();
+  await expect(page.getByRole('row').filter({ hasText: newSlug }).getByRole('cell', { name: 'Panel Şubesi' })).toBeVisible();
+  // Yeniden açınca şifre görünmez, boş form gelir.
+  await page.getByRole('button', { name: 'Yeni işletme' }).click();
+  await expect(form.getByLabel('İşletme adı')).toHaveValue('');
+
+  const boss = await newPage(browser);
+  await login(boss, newSlug, email, temporary);
+  await expect(boss).toHaveURL(at(newSlug, '/sifre-degistir'));
+  await boss.getByLabel('Geçici şifre').fill(temporary);
+  await boss.getByLabel('Yeni şifre', { exact: true }).fill('e2e-panel-parola-1');
+  await boss.getByLabel('Yeni şifre (tekrar)').fill('e2e-panel-parola-1');
+  await boss.getByRole('button', { name: 'Şifreyi değiştir' }).click();
+  await expect(boss.getByRole('heading', { level: 1, name: 'Genel Bakış' })).toBeVisible();
+  await boss.context().close();
+});
+
+test('kayıt kapalıyken tanıtım sitesinde kayıt bağlantısı ve formu yok', async ({ page }) => {
+  watch(page);
+  // Sunucu tarafı (403) API testinde; burada yalnızca /meta yanıtı kapalıya çevrilir.
+  await page.route('**/api/v1/meta', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), publicSignup: false } });
+  });
+  for (const path of ['/', '/fiyatlar']) {
+    await page.goto(at(null, path));
+    await expect(page.getByText('Hesap için bizimle iletişime geçin.').first()).toBeVisible();
+    await expect(page.locator('a[href="/kayit"]')).toHaveCount(0);
+  }
+  await page.goto(at(null, '/kayit'));
+  await expect(page.getByRole('heading', { name: 'Kayıt kapalı' })).toBeVisible();
+  await expect(page.locator('form')).toHaveCount(0);
+});

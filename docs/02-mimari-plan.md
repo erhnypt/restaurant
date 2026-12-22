@@ -51,7 +51,7 @@ docs/openapi.json           # üretilir ve commit'lenir
 
 | Host | Yüzey |
 |---|---|
-| `BASE`, `www.BASE` | tanıtım + kayıt |
+| `BASE`, `www.BASE` | tanıtım + kayıt (`PUBLIC_SIGNUP=true` ise) |
 | `admin.BASE` | platform paneli (`/api/v1/platform/*` yalnızca burada) |
 | `api.BASE` | mobil API; **`X-Tenant: <slug>` başlığı her kiracı isteğinde zorunlu** |
 | `{slug}.BASE` | kiracı; `X-Tenant` gelirse aynı olmalı, yoksa 400 `TENANT_MISMATCH` |
@@ -256,7 +256,7 @@ Exports    GET /exports/{sales,guests}.csv   (UTF-8 BOM, ';' ayraç, formül enj
 Settings   GET,PATCH /settings   CRUD /users   POST /users/:id/reset-password
 Billing    GET /subscription /subscription/invoices
 Platform   POST /platform/auth/{login,logout}   GET /platform/me /platform/stats
-           GET /platform/tenants /:id   PATCH /:id   POST /:id/{suspend,unsuspend,extend-trial,change-plan,reset-owner}
+           GET,POST /platform/tenants  GET /:id   PATCH /:id   POST /:id/{suspend,unsuspend,extend-trial,change-plan,reset-owner}
            GET /platform/invoices   POST /platform/invoices/:id/{pay,void}   CRUD /platform/plans   GET /platform/audit
 Events     GET /events  (SSE)
 ```
@@ -271,7 +271,7 @@ Events     GET /events  (SSE)
 
 ## 7. Web
 
-**Tanıtım (`BASE`):** `/` tanıtım, `/fiyatlar`, `/kayit` (işletme adı, slug canlı kontrol, ad, e-posta, telefon, şifre, sözleşme onayı), `/kvkk`, `/kosullar`. Kayıt bitince `https://{slug}.BASE/giris?email=` adresine gider; çerezler host-only olduğu için otomatik giriş yok.
+**Tanıtım (`BASE`):** `/` tanıtım, `/fiyatlar`, `/kayit` (`PUBLIC_SIGNUP` kapalıyken "Kayıt kapalı" sayfası; açıkken işletme adı, slug canlı kontrol, ad, e-posta, telefon, şifre, sözleşme onayı), `/kvkk`, `/kosullar`. Kayıt bitince `https://{slug}.BASE/giris?email=` adresine gider; çerezler host-only olduğu için otomatik giriş yok.
 
 **Kiracı (`{slug}.BASE`)**
 
@@ -322,7 +322,7 @@ Tile renkleri iki temada aynıdır: butter #F5E1B4→#E3C480, peach #F6CABD→#E
 **Compose servisleri:** `postgres:16` (dış porta kapalı), `migrate` (tek sefer, owner rolü), `api`, `caddy` (web dist + DNS eklentili özel derleme), `backup`.
 - **Caddy:** `BASE, *.BASE` için wildcard sertifika. Wildcard **DNS-01 zorunlu**; Cloudflare varsayılan. `/api/*` → api:3000, SSE tamponlanmaz; kalanı SPA fallback. HSTS ve CSP başlıkları.
 - **Yedek:** her gece `pg_dump -Fc` (yalnızca backup kapsayıcısında ayrı `BYPASSRLS` salt-okur rol), `age` ile şifreleme, `rclone` ile sunucu dışına; 7 günlük, 4 haftalık, 6 aylık. `restore.sh` ve aylık geri yükleme denemesi.
-- **Ortam değişkenleri:** `NODE_ENV, BASE_DOMAIN, PUBLIC_SCHEME, PUBLIC_PORT, API_PORT, DATABASE_URL_OWNER (yalnızca migrate), DATABASE_URL_APP, DATABASE_URL_PLATFORM, JWT_SECRET (≥32 bayt), TRIAL_DAYS, SAAS_VAT_BP, LOG_LEVEL, CLOUDFLARE_API_TOKEN, ACME_EMAIL, BACKUP_AGE_RECIPIENT, RCLONE_REMOTE`. Zod ile açılışta doğrulanır; prod'da varsayılan sır yok.
+- **Ortam değişkenleri:** `NODE_ENV, BASE_DOMAIN, PUBLIC_SCHEME, PUBLIC_PORT, API_PORT, DATABASE_URL_OWNER (yalnızca migrate), PUBLIC_SIGNUP (varsayılan false), DATABASE_URL_APP, DATABASE_URL_PLATFORM, JWT_SECRET (≥32 bayt), TRIAL_DAYS, SAAS_VAT_BP, LOG_LEVEL, CLOUDFLARE_API_TOKEN, ACME_EMAIL, BACKUP_AGE_RECIPIENT, RCLONE_REMOTE`. Zod ile açılışta doğrulanır; prod'da varsayılan sır yok.
 - **Sınır:** bu ortamda Docker daemon yok; imaj derlemesi ve TLS **bu oturumda doğrulanamaz**, ilk VPS kurulumunda denenmeli.
 
 **KVKK** (hukukçu onayı gerekir)
@@ -411,7 +411,7 @@ P1 ──► P2, P3, P4 (paralel) ──► P5, P6 (paralel) ──► Opus son 
 - Ad "Sofra", alan adı `sofra.example` yer tutucu. Marka ve alan adı uygunluğu araştırılmadı.
 - Fiyatlar (aylık, KDV hariç, %20 KDV): Başlangıç 990 TL (5 kullanıcı, 15 masa), Profesyonel 1.990 TL (15 kullanıcı, 40 masa, stok + personel), İşletme 3.990 TL (sınırsız, gelişmiş rapor). Örnektir, pazar araştırmasına dayanmaz.
 - 14 gün kartsız deneme, Profesyonel plan üzerinden. Gecikme: 7 gün tam, 14 gün salt okunur, sonra askı.
-- Kayıt self-servis ve anında açılır. İlk dönemde ödeme havale/EFT, süper admin işaretler.
+- İşletmeyi varsayılan olarak platform yöneticisi açar (`POST /platform/tenants`); `PUBLIC_SIGNUP=true` ise kayıt self-servis ve anında açılır. İlk dönemde ödeme havale/EFT, süper admin işaretler.
 - Kiracı başına tek şube, TRY, Istanbul saat dilimi, yalnızca Türkçe. Gıda KDV'si %10, ürün bazında değişir (oranlar mali müşavirle doğrulanmalı).
 - Tek VPS, tek API kopyası, DNS Cloudflare'de.
 

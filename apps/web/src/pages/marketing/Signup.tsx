@@ -1,19 +1,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { checkSlug, signupBody, slugify, type SignupBody, type SignupResponse, type slugAvailableResponse } from '@sofra/shared';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { signupBody, slugify, type SignupBody, type SignupResponse } from '@sofra/shared';
+import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
-import type { z } from 'zod';
 import { api } from '../../lib/api';
 import { applyApiError } from '../../lib/form';
 import type { HostInfo } from '../../lib/host';
-import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
+import { useSlugCheck } from '../../lib/useSlugCheck';
 import { Button, buttonStyles, Checkbox, Field, FormError, Input } from '../../ui';
-
-type Availability = z.infer<typeof slugAvailableResponse>;
-const PROBLEM = { invalid: '3–30 karakter: küçük harf, rakam ve tire.', reserved: 'Bu adres ayrılmış.', taken: 'Bu adres kullanımda.' };
 
 export function SignupPage({ host }: { host: HostInfo }) {
   const form = useForm<SignupBody>({
@@ -22,25 +17,13 @@ export function SignupPage({ host }: { host: HostInfo }) {
   });
   const [slugEdited, setSlugEdited] = useState(false);
   const slug = useWatch({ control: form.control, name: 'slug' });
-  const [term, setTerm] = useState('');
-  useEffect(() => {
-    const id = setTimeout(() => setTerm(slug), 300);
-    return () => clearTimeout(id);
-  }, [slug]);
-  const availability = useQuery({
-    queryKey: qk.public('slug', term),
-    queryFn: ({ signal }) => api.get<Availability>('/public/slug-available', { slug: term }, signal),
-    enabled: term.length >= 3 && checkSlug(term) === null,
-  });
+  const { available, problem } = useSlugCheck(slug);
   const signup = useApiMutation({
     silent: true,
     mutationFn: (body: SignupBody) => api.post<SignupResponse>('/public/signup', body),
   });
 
   const { errors } = form.formState;
-  const current = slug === term ? availability.data : undefined;
-  const localProblem = slug.length >= 3 ? checkSlug(slug) : null;
-  const problem = localProblem ?? (current && !current.available ? (current.reason ?? 'taken') : null);
   const address = `${slug || 'isletmeniz'}.${host.baseDomain}`;
 
   if (signup.data) {
@@ -72,8 +55,8 @@ export function SignupPage({ host }: { host: HostInfo }) {
         </Field>
         <Field
           label="İşletme adresi"
-          error={errors.slug?.message ?? (problem ? PROBLEM[problem] : undefined)}
-          hint={<span data-testid="slug-status">{current?.available ? `${address} kullanılabilir` : address}</span>}
+          error={errors.slug?.message ?? problem}
+          hint={<span data-testid="slug-status">{available ? `${address} kullanılabilir` : address}</span>}
         >
           <Input autoCapitalize="none" spellCheck={false} {...form.register('slug', { onChange: () => setSlugEdited(true) })} />
         </Field>

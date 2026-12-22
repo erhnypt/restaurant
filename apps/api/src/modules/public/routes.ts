@@ -31,6 +31,10 @@ export default async function routes(app: App): Promise<void> {
 
   app.post('/public/signup', {
     config: { ...config, rateLimit: signupRateLimit },
+    // Gövde doğrulamasından önce: kapalıyken her istek 403 alır.
+    onRequest: async () => {
+      if (!app.config.PUBLIC_SIGNUP) throw new AppError('SIGNUP_DISABLED');
+    },
     schema: { operationId: 'signup', tags: ['public'], body: signupBody, response: { 201: signupResponse } },
   }, async (req, reply) => {
     const result = await service.signup(app.config, req.body);

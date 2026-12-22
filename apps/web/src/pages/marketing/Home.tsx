@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import type { HostInfo } from '../../lib/host';
 import { buttonStyles, Chip, Tile } from '../../ui';
 import { PlanCards } from './Plans';
+import { CONTACT_TEXT } from './SignupClosed';
 
 /** Ürün anlatımı için kodla çizilmiş örnek fiş akışı (gerçek veri değil). */
 const DEMO = [
@@ -31,9 +32,12 @@ export function HomePage({ host }: { host: HostInfo }) {
             <span className="font-semibold text-text"> isletmeniz.{host.baseDomain}</span> adresiyle kullanılır.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/kayit" className={buttonStyles({ variant: 'primary', size: 'lg' })}>{host.trialDays} gün ücretsiz dene</Link>
+            {host.publicSignup && (
+              <Link to="/kayit" className={buttonStyles({ variant: 'primary', size: 'lg' })}>{host.trialDays} gün ücretsiz dene</Link>
+            )}
             <Link to="/fiyatlar" className={buttonStyles({ size: 'lg' })}>Fiyatları gör</Link>
           </div>
+          {!host.publicSignup && <p className="mt-3 font-semibold">{CONTACT_TEXT}</p>}
           <p className="mt-3 flex items-center gap-2 text-13 text-muted"><Smartphone aria-hidden className="size-4" />Telefon ve tablette kurulum gerektirmeden çalışır.</p>
         </div>
         <figure className="glass rounded-card p-3.5">
@@ -73,7 +77,7 @@ export function HomePage({ host }: { host: HostInfo }) {
       </section>
       <section aria-labelledby="planlar" className="mx-auto max-w-6xl px-4 py-10">
         <h2 id="planlar" className="mb-6 text-2xl font-semibold">Planlar</h2>
-        <PlanCards trialDays={host.trialDays} />
+        <PlanCards host={host} />
       </section>
     </>
   );

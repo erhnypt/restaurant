@@ -16,7 +16,8 @@ infra/local.sh start    # ilk seferde imajları derler, birkaç dakika sürebili
 
 Chrome, Edge ya da Firefox ile **http://demo.localhost:8080** (`sahip@demo.test` / `demo-parola-2026`) ve
 **http://admin.localhost:8080** (`admin@sofra.local` / `sofra-admin-2026`). Demo verisi kendiliğinden yüklenir;
-doldurulacak ayar yoktur. Uygulama yalnızca bu bilgisayardan (127.0.0.1) erişilebilir.
+doldurulacak ayar yoktur. Yeni işletmeyi yönetim panelinde **İşletmeler → Yeni işletme** ile açarsınız;
+herkese açık kayıt kapalıdır (denemek için `PUBLIC_SIGNUP=true infra/local.sh start`). Uygulama yalnızca bu bilgisayardan (127.0.0.1) erişilebilir.
 
 | Komut | Ne yapar |
 |---|---|
@@ -41,12 +42,18 @@ npm run dev          # API :3000, web :5173
 
 | Adres | Giriş |
 |---|---|
-| http://localhost:5173 | Tanıtım, fiyatlar, kayıt |
+| http://localhost:5173 | Tanıtım, fiyatlar (kayıt formu yalnızca `PUBLIC_SIGNUP=true` iken) |
 | http://demo.localhost:5173 | `sahip@`, `mudur@`, `kasa@`, `garson@`, `mutfak@demo.test` — `demo-parola-2026` |
 | http://ikinci.localhost:5173 | `sahip@ikinci.test`, `garson@ikinci.test` — `demo-parola-2026` |
 | http://admin.localhost:5173 | `admin@sofra.local` — `sofra-admin-2026` |
 
 Demo hesapları yalnızca geliştirme içindir; seed üretimde çalışmaz.
+
+## İşletme açma
+
+Platform yöneticisi `admin.` panelinde **İşletmeler → Yeni işletme** ile işletmeyi açar: ad, adres, sahip bilgileri, plan,
+deneme günü (ya da denemesiz; ilk fatura hemen açılır). Sahibin geçici şifresi yalnızca bir kez gösterilir ve ilk girişte
+değiştirilir. `PUBLIC_SIGNUP=true` verilirse ziyaretçiler de `/kayit` sayfasından işletme açabilir (varsayılan `false`).
 
 ## Denetim
 

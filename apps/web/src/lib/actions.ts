@@ -11,6 +11,7 @@ const LABELS: Record<string, string> = {
   'subscription.plan_changed': 'Plan değiştirildi',
   'subscription.trial_extended': 'Deneme uzatıldı',
   'tenant.signed_up': 'İşletme kaydoldu',
+  'tenant.created': 'İşletme platformdan açıldı',
   'tenant.updated': 'İşletme güncellendi',
   'tenant.owner_reset_link': 'Sahip şifre bağlantısı üretildi',
   'tenant.suspended': 'İşletme askıya alındı',

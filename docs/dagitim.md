@@ -81,7 +81,7 @@ Ayarlanmadıkça yedekler **yalnızca sunucuda** durur. Sunucu kaybolursa yedek 
 ## Denenenler ve denenmeyenler
 
 > **Ne denendi (Aralık 2026, x86_64 Linux, Docker 29 / Compose 5):** imajların derlenmesi, yığının boş veritabanından
-> açılması, wildcard alt alan adları, kayıt → giriş, `create-admin`, Caddy üzerinden SSE, güvenlik başlıkları/CSP
+> açılması, wildcard alt alan adları, kayıt → giriş (kayıt o sırada her zaman açıktı), `create-admin`, Caddy üzerinden SSE, güvenlik başlıkları/CSP
 > altında web (konsol hatasız), `backup.sh`, `restore.sh` ve aşağıdaki kurtarma adımları. TLS, Caddy'nin iç sertifika
 > otoritesiyle (`tls internal`) denendi. `infra/kurulum.sh`: aynı ortamda baştan sona ve tekrar çalıştırma;
 > Cloudflare API ve DNS kontrolleri taklit yanıtlarla; Docker kurulum adımı Ubuntu 22.04/24.04 kapsayıcılarında.
@@ -151,6 +151,14 @@ Uygulanmış bir migration dosyası değiştirilemez; yeni `NNNN_*.sql` ekleyin.
 ## Ortam değişkenleri
 `infra/.env.example` içinde. Uygulama açılışta doğrular; üretimde sır varsayılanı yoktur.
 Havale/EFT bilgisi (`BILLING_*`) üçü birlikte verilirse abonelik ekranında görünür.
+
+`PUBLIC_SIGNUP` (varsayılan `false`): kapalıyken `POST /public/signup` 403 döner ve tanıtım sitesinde kayıt bağlantıları
+gizlenir; işletmeler yönetim panelinden açılır. Değiştirmek için `sudo nano infra/.env`, sonra `sudo infra/kurulum.sh`.
+Bu ayarı ekleyen sürüme güncelleyen kurulumlarda da varsayılan kapalıdır.
+
+## İşletme açma
+`https://admin.alanadiniz.com` → **İşletmeler → Yeni işletme**. Sahibin geçici şifresi yalnızca o ekranda görünür; güvenli bir
+kanaldan iletin. Ekran kapandıysa işletme detayındaki **Sahip şifre bağlantısı** ile yeni bağlantı üretin.
 
 ## Abonelik işletimi
 - API açılışta ve saatte bir: faturayı dönem bitiminden 7 gün önce açar, 0 TL planların dönemini ilerletir,

@@ -1,15 +1,16 @@
 import { SUBSCRIPTION_STATUSES, type PlatformTenant } from '@sofra/shared';
-import { Building2 } from 'lucide-react';
+import { Building2, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { formatDate } from '../../lib/format';
 import type { HostInfo } from '../../lib/host';
 import { SUBSCRIPTION_LABELS } from '../../lib/labels';
 import { qk } from '../../lib/queryKeys';
-import { Card, EmptyState, ErrorState, Input, PageSkeleton, Select, Table } from '../../ui';
+import { Button, Card, Drawer, EmptyState, ErrorState, Input, PageSkeleton, Select, Table } from '../../ui';
 import { usePaged } from '../../lib/usePaged';
 import { MoreButton } from '../../ui';
 import { StatusChip } from './common';
+import { NewTenant } from './NewTenant';
 
 export function TenantsPage({ host }: { host: HostInfo }) {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ export function TenantsPage({ host }: { host: HostInfo }) {
   const status = params.get('durum') ?? '';
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
+  const [creating, setCreating] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim()), 250);
     return () => clearTimeout(id);
@@ -35,6 +37,7 @@ export function TenantsPage({ host }: { host: HostInfo }) {
           placeholder="Tüm durumlar"
           options={SUBSCRIPTION_STATUSES.map((s) => ({ value: s, label: SUBSCRIPTION_LABELS[s] }))}
         />
+        <Button variant="primary" className="sm:ml-auto" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>Yeni işletme</Button>
       </div>
       {list.isPending ? (
         <PageSkeleton />
@@ -58,6 +61,9 @@ export function TenantsPage({ host }: { host: HostInfo }) {
         />
       )}
       <MoreButton q={list} />
+      <Drawer open={creating} onOpenChange={setCreating} title="Yeni işletme">
+        <NewTenant host={host} />
+      </Drawer>
     </Card>
   );
 }
