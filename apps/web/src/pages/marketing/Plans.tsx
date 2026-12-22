@@ -1,0 +1,51 @@
+import { PLAN_FEATURES, type publicPlansResponse } from '@sofra/shared';
+import { useQuery } from '@tanstack/react-query';
+import { Check, Minus } from 'lucide-react';
+import { Link } from 'react-router';
+import type { z } from 'zod';
+import { api } from '../../lib/api';
+import { formatMoney } from '../../lib/format';
+import { FEATURE_LABELS } from '../../lib/labels';
+import { qk } from '../../lib/queryKeys';
+import { buttonStyles, EmptyState, ErrorState, Skeleton } from '../../ui';
+
+type Plans = z.infer<typeof publicPlansResponse>;
+
+export function PlanCards({ trialDays }: { trialDays: number }) {
+  const q = useQuery({ queryKey: qk.public('plans'), queryFn: () => api.get<Plans>('/public/plans') });
+  if (q.isPending) return <Skeleton className="h-72" />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
+  const plans = [...q.data.data].sort((a, b) => a.sort - b.sort);
+  if (!plans.length) return <EmptyState title="Planlar yakında yayınlanacak" />;
+  return (
+    <ul className="grid gap-4 md:grid-cols-3">
+      {plans.map((p) => (
+        <li key={p.id} className="flex flex-col rounded-card border border-line bg-surface p-5">
+          <h3 className="text-xl font-bold">{p.name}</h3>
+          <p className="mt-3">
+            <span className="num font-display text-3xl font-bold">{formatMoney(p.priceMonthly).replace(',00', '')}</span>
+            <span className="text-muted"> / ay + KDV</span>
+          </p>
+          <ul className="mt-4 mb-5 space-y-2">
+            <Line on>{p.maxUsers === null ? 'Sınırsız kullanıcı' : `${p.maxUsers} kullanıcı`}</Line>
+            <Line on>{p.maxTables === null ? 'Sınırsız masa' : `${p.maxTables} masa`}</Line>
+            <Line on>Sipariş, mutfak, salon, rezervasyon</Line>
+            {PLAN_FEATURES.map((f) => <Line key={f} on={p.features.includes(f)}>{FEATURE_LABELS[f]}</Line>)}
+          </ul>
+          <Link to="/kayit" className={buttonStyles({ variant: 'secondary', className: 'mt-auto' })}>
+            {trialDays > 0 ? `${trialDays} gün ücretsiz dene` : 'Hesap aç'}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Line({ on, children }: { on: boolean; children: string }) {
+  return (
+    <li className={on ? 'flex gap-2' : 'flex gap-2 text-muted'}>
+      {on ? <Check aria-label="Dahil:" className="mt-0.5 size-4 shrink-0 text-primary" /> : <Minus aria-label="Dahil değil:" className="mt-0.5 size-4 shrink-0" />}
+      {children}
+    </li>
+  );
+}

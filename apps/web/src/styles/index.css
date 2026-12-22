@@ -1,0 +1,127 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Renklerin tek tanım yeri. Bileşenlerde hex yasaktır. */
+:root {
+  color-scheme: light;
+  --bg: #f5f4f6;
+  --surface: #ffffff;
+  --surface-2: #eceaee;
+  --line: #ddd9e0;
+  --line-strong: #8d8492;
+  --text: #1e1820;
+  --muted: #625966;
+  --primary: #6a2c5b;
+  --primary-hover: #552248;
+  --on-primary: #ffffff;
+  --primary-soft: #f1e6ee;
+  --status-new: #235a95;
+  --status-preparing: #8f5000;
+  --status-ready: #19683f;
+  --status-late: #b3203a;
+  --danger: #b3203a;
+  --on-danger: #ffffff;
+  --chart-1: #8e3d78;
+  --chart-2: #b8650a;
+  --chart-3: #008f6b;
+  --chart-4: #3d6fc4;
+  --chart-context: #a9a1ae;
+  --overlay: rgb(30 24 32 / 0.45);
+  --shadow-pop: 0 12px 32px rgb(30 24 32 / 0.16), 0 2px 6px rgb(30 24 32 / 0.08);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #141116;
+  --surface: #1d1920;
+  --surface-2: #28232c;
+  --line: #37303c;
+  --line-strong: #766d7c;
+  --text: #f1edf3;
+  --muted: #a79dac;
+  --primary: #dda6ce;
+  --primary-hover: #e9bddc;
+  --on-primary: #2a0f23;
+  --primary-soft: #352233;
+  --status-new: #7fb2ea;
+  --status-preparing: #efb15c;
+  --status-ready: #6ccb97;
+  --status-late: #f28a9a;
+  --danger: #f28a9a;
+  --on-danger: #2b0710;
+  --chart-1: #c96bae;
+  --chart-2: #a87718;
+  --chart-3: #1fa37a;
+  --chart-4: #4c7fd0;
+  --chart-context: #6b6272;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-status-new: var(--status-new);
+  --color-status-preparing: var(--status-preparing);
+  --color-status-ready: var(--status-ready);
+  --color-status-late: var(--status-late);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+  --color-overlay: var(--overlay);
+  --shadow-*: initial;
+  --shadow-pop: var(--shadow-pop);
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, sans-serif;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-13: 0.8125rem;
+  --text-13--line-height: 1.15rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.1rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.5rem;
+  --radius-card: 12px;
+  --radius-control: 8px;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  button:not(:disabled), [role='button'], summary, label:has(input[type='checkbox']) { cursor: pointer; }
+}
+
+@utility num { font-variant-numeric: tabular-nums; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }
+@keyframes rise-in { from { transform: translateY(12px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

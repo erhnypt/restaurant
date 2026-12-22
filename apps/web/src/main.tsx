@@ -1,9 +1,19 @@
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { z } from 'zod';
+import { App } from './app/App';
+import { queryClient } from './lib/queryClient';
+import { initTheme } from './lib/theme';
+import './styles/index.css';
 
-// P4: yüzey seçimi (tanıtım / kiracı / platform), router ve tasarım sistemi buraya.
+z.config(z.locales.tr());
+initTheme();
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <main>Sofra</main>
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>
   </StrictMode>,
 );

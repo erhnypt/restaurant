@@ -7,7 +7,7 @@ Sözleşme: `docs/02-mimari-plan.md` (bölüm 0-6). Envanter: `docs/01-tarama-ra
     npm ci
     npm run db:setup      # PG16 cluster + roller + DB (idempotent; uzak PG için PGADMIN_URL)
     npm run db:migrate
-    npm run db:seed       # P3 ekleyecek
+    npm run db:seed
     npm run dev           # API :3000, web :5173  →  http://{slug}.localhost:5173
     npm run typecheck && npm run lint && npm test && npm run build
     npm run openapi       # docs/openapi.json; değişiklik commit'lenir
