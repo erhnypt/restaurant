@@ -22,10 +22,11 @@ export function useSeat<V extends { force?: boolean }>(
     silent: true,
     mutationFn: (vars, { idempotencyKey }) => run(vars, idempotencyKey),
     invalidate: [qk.floor(), qk.checks(), qk.reservations(), qk.waitlist()],
+    // mutate() düzeyinde değil: liste yenilenip satır ekrandan kalksa da yönlendirme çalışmalı.
+    onSuccess: onSeated,
   });
   const seat = (vars: V) =>
     mutation.mutate(vars, {
-      onSuccess: onSeated,
       onError: (err) => {
         if (err instanceof ApiError && err.code === 'TABLE_RESERVED_SOON') {
           setPending({ vars, startsAt: (err.details as { startsAt: string }).startsAt });

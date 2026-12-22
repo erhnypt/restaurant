@@ -1,61 +1,103 @@
 import type { MenuCategory, Product } from '@sofra/shared';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, Clock, Plus, Search, Tags } from 'lucide-react';
-import { useState } from 'react';
+import { Ban, BookOpen, ChartPie, Plus, Search, Tags, UtensilsCrossed } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useSession } from '../../app/session';
+import { PageStats } from '../../app/shell/PageHead';
 import { api } from '../../lib/api';
+import { cn } from '../../lib/cn';
 import { formatMoney, formatNumber } from '../../lib/format';
 import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
-import { Avatar, Button, Chip, EmptyState, ErrorState, Input, PageSkeleton, SegmentedControl, Switch } from '../../ui';
+import { Button, Card, Chip, CircleButton, EmptyState, ErrorState, FilterChips, HeadStat, InnerPanel, PageSkeleton, SearchInput, SegmentedControl, Switch } from '../../ui';
+import { money } from '../reports/format';
 import { CategoryDrawer } from './CategoryDrawer';
 import { Engineering } from './Engineering';
-import { percent, STATION_LABELS } from './labels';
+import { percent } from './labels';
 import { ProductDrawer } from './ProductDrawer';
 
-function ProductCard({ product: p, category, onOpen }: { product: Product; category: string; onOpen: () => void }) {
+/** Fotoğraf yerine: kategoriye göre dört tile renginden birinin soluk gradyanı. */
+const ART = ['--butter-b', '--peach-b', '--mint-b', '--slate-a'];
+const art = (i: number) => {
+  const c = `var(${ART[i % ART.length]})`;
+  return { background: `linear-gradient(140deg, color-mix(in srgb, ${c} 34%, transparent), color-mix(in srgb, ${c} 12%, transparent))` };
+};
+
+const Stat = ({ label, children, className }: { label: string; children: ReactNode; className?: string }) => (
+  <div className="min-w-0 text-center">
+    <dt className="truncate text-xs text-muted">{label}</dt>
+    <dd className={cn('num font-bold', className)}>{children}</dd>
+  </div>
+);
+
+function ProductCard({ product: p, category, tone, onOpen }: { product: Product; category: string; tone: number; onOpen: () => void }) {
   const { canWrite } = useSession();
   const soldOut = useApiMutation({
     mutationFn: (value: boolean) => api.post(`/menu/products/${p.id}/sold-out`, { soldOut: value }),
     invalidate: [qk.menu()],
   });
+  const costed = p.marginBp !== undefined && p.foodCost !== undefined;
+  const hasRecipe = costed && p.foodCost! > 0;
+  const share = hasRecipe ? 100 - p.marginBp! / 100 : 0;
+  const net = Math.round((p.price * 10_000) / (10_000 + p.vatRateBp));
   return (
-    <li className="flex flex-col rounded-card border border-line bg-surface p-4" data-testid="product-card">
-      <div className="flex items-start gap-3">
-        <Avatar name={p.name} className="size-10" />
-        <div className="min-w-0 flex-1">
-          <button type="button" onClick={onOpen} className="min-h-11 text-left text-base font-bold underline-offset-4 hover:underline">
-            {p.name}
-          </button>
-          <p className="text-13 text-muted">{category} · {STATION_LABELS[p.station]}</p>
-        </div>
-        <span className="num font-display text-xl font-bold whitespace-nowrap">{formatMoney(p.price)}</span>
+    <li
+      className="glass grid min-w-0 grid-cols-[104px_minmax(0,1fr)] content-start gap-x-3 rounded-card p-2.5 sm:flex sm:flex-col"
+      data-testid="product-card"
+    >
+      <div aria-hidden={!p.soldOut || undefined} className="relative grid min-h-[104px] place-items-center overflow-hidden rounded-[20px] sm:h-[184px]" style={art(tone)}>
+        <span aria-hidden className={cn('text-[4rem] leading-none font-semibold', p.soldOut ? 'opacity-20' : 'opacity-60')}>{p.name.charAt(0).toLocaleUpperCase('tr-TR')}</span>
+        {p.soldOut && (
+          <>
+            <span aria-hidden className="absolute inset-0 bg-overlay" />
+            <span className="absolute -rotate-8 rounded-[10px] border-2 border-white bg-danger-fill px-3 py-1 text-base font-bold text-on-danger shadow-tile sm:px-4 sm:text-xl">Tükendi</span>
+          </>
+        )}
       </div>
-      <div className="mt-2 flex flex-wrap items-center gap-2 text-13 text-muted">
-        <span className="inline-flex items-center gap-1"><Clock aria-hidden className="size-3.5" />{p.prepMin} dk</span>
-        <span>· 30 günde <span className="num font-semibold text-text">{formatNumber(p.sold30d)}</span> satış</span>
-        {!p.isActive && <Chip>Menüde değil</Chip>}
-        {p.soldOut && <Chip tone="late">Tükendi</Chip>}
-        {p.tags.map((t) => <Chip key={t}>{t}</Chip>)}
-      </div>
-      {p.marginBp !== undefined && p.foodCost !== undefined && (
-        <dl className="mt-3 grid grid-cols-2 gap-2 border-t border-line pt-3 text-13">
-          <div>
-            <dt className="text-muted">Gıda maliyeti</dt>
-            <dd className="num font-semibold">{p.foodCost ? formatMoney(p.foodCost) : 'Reçete yok'}</dd>
-          </div>
-          <div>
-            <dt className="text-muted">Marj</dt>
-            <dd className="num font-semibold" data-testid="margin">{p.foodCost ? percent(p.marginBp) : '—'}</dd>
-          </div>
-        </dl>
-      )}
-      {canWrite('menu.soldout') && p.isActive && (
-        <div className="mt-auto pt-2">
-          <Switch label={<span className="text-13">Bugün tükendi<span className="sr-only">: {p.name}</span></span>} checked={p.soldOut} disabled={soldOut.isPending} onCheckedChange={(v) => soldOut.mutate(v)} />
+      <div className="min-w-0 sm:mt-2.5 sm:px-1.5">
+        <div className="flex min-h-[26px] flex-wrap items-center justify-between gap-1.5">
+          <span className="text-13 text-muted">{category} · {p.prepMin} dk</span>
+          <span className="flex flex-wrap gap-1">
+            {!p.isActive && <Chip>Menüde değil</Chip>}
+            {p.tags.map((t) => <Chip key={t}>{t}</Chip>)}
+          </span>
         </div>
-      )}
+        <button type="button" onClick={onOpen} className={cn('min-h-11 min-w-11 text-left text-[1.125rem] leading-6 font-semibold underline-offset-4 hover:underline', p.soldOut && 'text-muted')}>
+          {p.name}
+        </button>
+        <p className="line-clamp-2 min-h-9 text-13 text-muted">{p.description}</p>
+      </div>
+      <div className="col-span-2 mt-2.5 flex flex-1 flex-col justify-end sm:px-1.5">
+        <InnerPanel>
+          <dl className={cn('grid gap-x-2 gap-y-2.5', costed ? 'grid-cols-4 sm:grid-cols-2' : 'grid-cols-2')}>
+            <Stat label="Fiyat">{formatMoney(p.price)}</Stat>
+            {costed && (
+              <>
+                <Stat label="Gıda maliyeti" className={!hasRecipe ? 'text-muted' : share <= 30 ? 'text-status-ready' : share <= 36 ? 'text-status-new' : 'text-danger'}>
+                  {hasRecipe ? percent(share * 100) : 'Reçete yok'}
+                </Stat>
+                <Stat label="Marj">
+                  {hasRecipe ? (
+                    <>
+                      {money(net - p.foodCost!)} <span className="text-xs font-semibold text-muted" data-testid="margin">{percent(p.marginBp!)}</span>
+                    </>
+                  ) : (
+                    <span data-testid="margin">—</span>
+                  )}
+                </Stat>
+              </>
+            )}
+            <Stat label="30 gün satış">{formatNumber(p.sold30d)}</Stat>
+          </dl>
+        </InnerPanel>
+        <div className="flex min-h-11 items-center justify-between gap-2 pt-1">
+          <span aria-hidden className={cn('text-13 font-bold', p.soldOut ? 'text-danger' : 'text-status-ready')}>{p.soldOut ? 'Bugün yok' : 'Satışta'}</span>
+          {canWrite('menu.soldout') && p.isActive && (
+            <Switch hideLabel label={`${p.name} satışta`} checked={!p.soldOut} disabled={soldOut.isPending} onCheckedChange={(v) => soldOut.mutate(!v)} />
+          )}
+        </div>
+      </div>
     </li>
   );
 }
@@ -96,30 +138,61 @@ export default function MenuPage() {
 
   const cats = categories.data.data;
   const names = new Map(cats.map((c) => [c.id, c.name]));
+  const tones = new Map(cats.map((c, i) => [c.id, i]));
   const term = search.trim().toLocaleLowerCase('tr-TR');
-  const list = products.data.data.filter(
+  const all = products.data.data;
+  const list = all.filter(
     (p) => (category === 'all' || p.categoryId === category) && (!term || p.name.toLocaleLowerCase('tr-TR').includes(term)),
   );
-  const soldOutCount = products.data.data.filter((p) => p.soldOut).length;
+  const listed = all.filter((p) => p.isActive);
+  const out = listed.filter((p) => p.soldOut);
+  const recipes = listed.filter((p) => p.marginBp !== undefined && !!p.foodCost);
+  const foodShare = recipes.length ? Math.round(recipes.reduce((sum, p) => sum + 10_000 - p.marginBp!, 0) / recipes.length) : null;
   const selected = params.get('urun');
   const creating = params.get('yeni') === '1' && canWrite('menu.write') && cats.length > 0;
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <PageStats>
+        <HeadStat icon={UtensilsCrossed} value={listed.length - out.length} label={`${listed.length} üründen satışta`} />
         {costly && (
-          <SegmentedControl
-            label="Görünüm"
-            value={view}
-            onValueChange={(v) => set('gorunum', v === 'engineering' ? 'karlilik' : null)}
-            options={[{ value: 'products', label: 'Ürünler' }, { value: 'engineering', label: 'Kârlılık' }]}
+          <HeadStat
+            icon={ChartPie}
+            value={foodShare === null ? '—' : percent(foodShare)}
+            label="Ortalama gıda maliyeti"
+            badge={foodShare === null ? undefined : foodShare <= 3000 ? '%30 hedefin altında' : '%30 hedefin üstünde'}
+            badgeTone={foodShare !== null && foodShare <= 3000 ? 'ready' : 'preparing'}
           />
         )}
-        {soldOutCount > 0 && <Chip tone="late">{soldOutCount} ürün bugün tükendi</Chip>}
-        <div className="ml-auto flex flex-wrap gap-2">
+        <HeadStat icon={Ban} value={out.length} label="Bugün tükenen" badge={out[0]?.name} badgeTone="new" />
+      </PageStats>
+
+      <div className="flex flex-wrap items-center gap-2">
+        {view === 'products' && (
+          <>
+            <FilterChips
+              label="Kategori"
+              value={category}
+              onValueChange={setCategory}
+              options={[{ value: 'all', label: 'Tümü', count: all.length }, ...cats.map((c) => ({ value: c.id, label: c.name, count: c.productCount }))]}
+            />
+            <SearchInput className="w-full sm:w-32 sm:min-w-36 sm:flex-1" aria-label="Menüde ara" placeholder="Menüde ara" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </>
+        )}
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {costly && (
+            <SegmentedControl
+              label="Görünüm"
+              value={view}
+              onValueChange={(v) => set('gorunum', v === 'engineering' ? 'karlilik' : null)}
+              options={[{ value: 'products', label: 'Ürünler' }, { value: 'engineering', label: 'Kârlılık' }]}
+            />
+          )}
           {canWrite('menu.write') && (
             <>
-              <Button icon={<Tags className="size-4" />} onClick={() => setCategoriesOpen(true)}>Kategoriler</Button>
+              <CircleButton label="Kategoriler" className="size-11" onClick={() => setCategoriesOpen(true)}>
+                <Tags aria-hidden className="size-4" />
+              </CircleButton>
               <Button variant="primary" icon={<Plus className="size-4" />} disabled={!cats.length} onClick={() => set('yeni', '1')}>Yeni ürün</Button>
             </>
           )}
@@ -128,28 +201,15 @@ export default function MenuPage() {
 
       {view === 'engineering' ? (
         <Engineering categories={names} onOpen={(id) => set('urun', id)} />
+      ) : list.length ? (
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label="Ürünler">
+          {list.map((p) => (
+            <ProductCard key={p.id} product={p} category={names.get(p.categoryId) ?? ''} tone={tones.get(p.categoryId) ?? 0} onOpen={() => set('urun', p.id)} />
+          ))}
+        </ul>
       ) : (
-        <>
-          <div className="flex flex-wrap gap-2">
-            <label className="relative block w-full sm:w-64">
-              <span className="sr-only">Menüde ara</span>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-              <Input className="pl-9" placeholder="Menüde ara" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
-            <SegmentedControl
-              label="Kategori"
-              value={category}
-              onValueChange={setCategory}
-              options={[{ value: 'all', label: 'Tümü' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]}
-            />
-          </div>
-          {list.length ? (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Ürünler">
-              {list.map((p) => (
-                <ProductCard key={p.id} product={p} category={names.get(p.categoryId) ?? ''} onOpen={() => set('urun', p.id)} />
-              ))}
-            </ul>
-          ) : products.data.data.length ? (
+        <Card>
+          {all.length ? (
             <EmptyState icon={Search} title="Eşleşen ürün yok" description="Aramayı veya kategori seçimini değiştirin." />
           ) : (
             <EmptyState
@@ -163,7 +223,7 @@ export default function MenuPage() {
               )}
             />
           )}
-        </>
+        </Card>
       )}
 
       <CategoryDrawer open={categoriesOpen} onOpenChange={setCategoriesOpen} categories={cats} />

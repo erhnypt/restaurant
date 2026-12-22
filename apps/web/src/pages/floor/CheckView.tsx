@@ -52,7 +52,7 @@ function CheckBody({ check, onMoved }: { check: Check; onMoved?: (tableId: strin
         {open && check.billRequestedAt && <Chip tone="late" icon={Receipt}>Hesap istendi</Chip>}
       </div>
 
-      {!check.orders.length && <p className="rounded-card border border-dashed border-line-strong p-4 text-muted">Henüz sipariş yok. “Sipariş ekle” ile başlayın.</p>}
+      {!check.orders.length && <p className="rounded-inner border border-dashed border-line-strong p-4 text-muted">Henüz sipariş yok. “Sipariş ekle” ile başlayın.</p>}
       {check.orders.map((o) => <OrderBlock key={o.id} order={o} open={open} />)}
 
       {open && canWrite('orders.create') && (
@@ -65,7 +65,7 @@ function CheckBody({ check, onMoved }: { check: Check; onMoved?: (tableId: strin
         )
       )}
 
-      <dl className="space-y-1 rounded-card border border-line p-3">
+      <dl className="space-y-1 rounded-inner bg-surface-2 p-3.5">
         <Row label="Ara toplam" value={formatMoney(check.subtotal)} />
         {check.discount > 0 && <Row label={`İndirim${check.discountReason ? ` (${check.discountReason})` : ''}`} value={`−${formatMoney(check.discount)}`} />}
         <Row label="İçindeki KDV" value={formatMoney(check.taxTotal)} />
@@ -128,7 +128,7 @@ function OrderBlock({ order, open }: { order: Order; open: boolean }) {
   const removable = open && !cancelled && canWrite('orders.create') && (order.status === 'new' || canWrite('orders.void'));
 
   return (
-    <section aria-label={`Fiş ${order.number}`} className="rounded-card border border-line">
+    <section aria-label={`Fiş ${order.number}`} className="overflow-hidden rounded-inner bg-surface-2">
       <header className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
         <span className="font-bold">Fiş #{order.number}</span>
         <StatusChip meta={ORDER_META[order.status]} />
@@ -191,7 +191,7 @@ function AddOrder({ checkId, onDone }: { checkId: string; onDone: () => void }) 
     onSuccess: onDone,
   });
   return (
-    <section aria-label="Yeni fiş" className="space-y-3 rounded-card border border-accent-text p-3">
+    <section aria-label="Yeni fiş" className="space-y-3 rounded-inner border border-accent-text p-3">
       <ProductPicker lines={lines} onChange={setLines} />
       <Checkbox checked={rush} onCheckedChange={setRush}>Acil</Checkbox>
       <div className="flex flex-wrap items-center justify-end gap-2">
@@ -231,7 +231,7 @@ function Payments({ check }: { check: Check }) {
   return (
     <>
       {check.payments.length > 0 && (
-        <ul aria-label="Ödemeler" className="divide-y divide-line rounded-card border border-line">
+        <ul aria-label="Ödemeler" className="divide-y divide-line rounded-inner bg-surface-2">
           {check.payments.map((p) => (
             <li key={p.id} className="flex min-h-11 items-center gap-3 px-3">
               <span className={p.voidedAt ? 'flex-1 text-muted line-through' : 'flex-1'}>{PAYMENT_LABELS[p.method]} · {formatTime(p.createdAt)}</span>
@@ -247,7 +247,7 @@ function Payments({ check }: { check: Check }) {
         <p className="text-13 text-muted">Ödeme tamam. Tüm fişler servis edilince adisyon kapanır.</p>
       )}
       {open && remaining > 0 && canWrite('checks.pay') && (
-        <section aria-label="Ödeme al" className="space-y-3 rounded-card border border-line p-3">
+        <section aria-label="Ödeme al" className="space-y-3 rounded-inner bg-surface-2 p-3.5">
           <SegmentedControl
             label="Ödeme yöntemi"
             className="flex"

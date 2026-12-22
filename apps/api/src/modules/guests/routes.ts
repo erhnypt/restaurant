@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { and, count, desc, eq, ilike, inArray, isNull, max, or, sql, sum } from 'drizzle-orm';
 import {
   guestCreateBody, guestDetailSchema, guestListQuery, guestListResponse, guestSchema, guestUpdateBody, idParams,
@@ -13,6 +14,18 @@ import { inTenant, keysetBefore, phoneOrFail, record, type Ctx } from '../checks
 
 const ANONYMOUS = 'Anonim misafir';
 type Row = typeof guests.$inferSelect;
+
+/** Liste süzgeci. Sayfalama keyset olduğundan süzme veritabanında yapılır. */
+function inSegment(segment: NonNullable<z.infer<typeof guestListQuery>['segment']>) {
+  // Alt sorgu checks üstünde de RLS altında çalışır: yalnızca bu işletmenin adisyonları.
+  const closed = sql`(select count(*) from ${checks} where ${checks.guestId} = ${guests.id} and ${checks.status} = 'closed')`;
+  switch (segment) {
+    case 'vip': return eq(guests.isVip, true);
+    case 'allergy': return sql`cardinality(${guests.allergies}) > 0`;
+    case 'new': return sql`${closed} = 0`;
+    case 'regular': return sql`${closed} >= 5`;
+  }
+}
 
 /** Ziyaret ve harcama kapanmış adisyonlardan hesaplanır. */
 async function withStats(ctx: Ctx, rows: Row[]): Promise<Guest[]> {
@@ -96,7 +109,7 @@ export default async function routes(app: App): Promise<void> {
     },
     (req) =>
       inTenant(req, async (ctx) => {
-        const { q, limit, cursor } = req.query;
+        const { q, segment, limit, cursor } = req.query;
         const like = q ? `%${q.replace(/[\\%_]/g, '\\$&')}%` : null;
         const digits = q?.replace(/\D/g, '').replace(/^0+/, '') ?? '';
         const rows = await ctx.tx
@@ -105,6 +118,7 @@ export default async function routes(app: App): Promise<void> {
           .where(
             and(
               isNull(guests.anonymizedAt),
+              segment && inSegment(segment),
               like
                 ? or(
                     ilike(guests.name, like),

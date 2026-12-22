@@ -6,14 +6,14 @@ import type { z } from 'zod';
 import { api } from '../../lib/api';
 import { formatMoney, formatNumber } from '../../lib/format';
 import { qk } from '../../lib/queryKeys';
-import { Card, Chip, EmptyState, ErrorState, PageSkeleton, SegmentedControl, Table } from '../../ui';
+import { Card, Chip, EmptyState, ErrorState, PageSkeleton, SegmentedControl, Table, Tile } from '../../ui';
 
 type Item = z.infer<typeof menuEngineeringResponse>['data'][number];
 const CLASSES = {
-  star: { label: 'Yıldız', icon: Star, tone: 'ready', hint: 'Çok satıyor, marjı yüksek. Öne çıkarın.' },
-  plowhorse: { label: 'İş atı', icon: Truck, tone: 'new', hint: 'Çok satıyor, marjı düşük. Maliyeti veya fiyatı gözden geçirin.' },
-  puzzle: { label: 'Bulmaca', icon: HelpCircle, tone: 'preparing', hint: 'Marjı yüksek, az satıyor. Daha görünür yapın.' },
-  dog: { label: 'Zayıf', icon: TrendingDown, tone: 'late', hint: 'Az satıyor, marjı düşük. Menüde kalmalı mı?' },
+  star: { label: 'Yıldız', icon: Star, tone: 'ready', tile: 'mint', hint: 'Çok satıyor, marjı yüksek. Öne çıkarın.' },
+  plowhorse: { label: 'İş atı', icon: Truck, tone: 'new', tile: 'butter', hint: 'Çok satıyor, marjı düşük. Maliyeti veya fiyatı gözden geçirin.' },
+  puzzle: { label: 'Bulmaca', icon: HelpCircle, tone: 'preparing', tile: 'peach', hint: 'Marjı yüksek, az satıyor. Daha görünür yapın.' },
+  dog: { label: 'Zayıf', icon: TrendingDown, tone: 'late', tile: 'slate', hint: 'Az satıyor, marjı düşük. Menüde kalmalı mı?' },
 } as const;
 
 export function Engineering({ categories, onOpen }: { categories: Map<string, string>; onOpen: (id: string) => void }) {
@@ -31,12 +31,14 @@ export function Engineering({ categories, onOpen }: { categories: Map<string, st
       <SegmentedControl label="Dönem" value={days} onValueChange={setDays} options={['30', '90'].map((d) => ({ value: d, label: `${d} gün` }))} />
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Object.entries(CLASSES).map(([key, c]) => (
-          <li key={key} className="rounded-card border border-line bg-surface p-4">
-            <div className="flex items-center justify-between gap-2">
-              <Chip tone={c.tone} icon={c.icon}>{c.label}</Chip>
-              <span className="num font-display text-2xl font-bold">{rows.filter((r) => r.class === key).length}</span>
-            </div>
-            <p className="mt-2 text-13 text-muted">{c.hint}</p>
+          <li key={key}>
+            <Tile tone={c.tile} className="h-full p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-base font-bold"><c.icon aria-hidden className="size-4.5" />{c.label}</span>
+                <span className="num text-3xl font-bold">{rows.filter((r) => r.class === key).length}</span>
+              </div>
+              <p className="mt-2 text-13 text-muted">{c.hint}</p>
+            </Tile>
           </li>
         ))}
       </ul>

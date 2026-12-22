@@ -14860,6 +14860,20 @@
           },
           {
             "schema": {
+              "type": "string",
+              "enum": [
+                "vip",
+                "regular",
+                "new",
+                "allergy"
+              ]
+            },
+            "in": "query",
+            "name": "segment",
+            "required": false
+          },
+          {
+            "schema": {
               "type": "string"
             },
             "in": "header",

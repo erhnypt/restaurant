@@ -15,8 +15,8 @@ export const SOURCE_LABELS: Record<Reservation['source'], string> = {
 };
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export function ReservationForm({ day, reservation, onClose, onSaved }: {
-  day: string; reservation?: Reservation; onClose: () => void; onSaved: (day: string) => void;
+export function ReservationForm({ day, reservation, initial, onClose, onSaved }: {
+  day: string; reservation?: Reservation; initial?: { tableId?: string; time?: string }; onClose: () => void; onSaved: (day: string) => void;
 }) {
   const { settings, tenant } = useSession();
   const tz = tenant.timezone;
@@ -27,11 +27,11 @@ export function ReservationForm({ day, reservation, onClose, onSaved }: {
   const [party, setParty] = useState(reservation?.partySize ?? 2);
   /** İş günü: gece yarısından sonraki saatler ertesi takvim gününe yazılır. */
   const [date, setDate] = useState(reservation ? businessDate(new Date(reservation.startsAt), settings.dayStartHour, tz) : day);
-  const [time, setTime] = useState(start ? `${pad(start.hour)}:${pad(start.minute)}` : '19:00');
+  const [time, setTime] = useState(start ? `${pad(start.hour)}:${pad(start.minute)}` : initial?.time ?? '19:00');
   const [duration, setDuration] = useState(
     reservation ? Math.round((Date.parse(reservation.endsAt) - Date.parse(reservation.startsAt)) / 60_000) : settings.defaultReservationMin,
   );
-  const [tableId, setTableId] = useState(reservation?.tableId ?? '');
+  const [tableId, setTableId] = useState(reservation?.tableId ?? initial?.tableId ?? '');
   const [source, setSource] = useState<Reservation['source']>(reservation?.source ?? 'phone');
   const [note, setNote] = useState(reservation?.note ?? '');
   const [allergies, setAllergies] = useState(reservation?.allergies.join(', ') ?? '');

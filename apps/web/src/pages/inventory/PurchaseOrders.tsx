@@ -12,7 +12,7 @@ import { Button, Chip, ConfirmDialog, Drawer, EmptyState, ErrorState, Field, For
 import { PO_STATUS } from './labels';
 
 interface Line { key: number; ingredientId: string; qty: number | null; unitCost: number | null }
-type Mode = { kind: 'new' } | { kind: 'edit' | 'receive'; po: PurchaseOrder };
+export type Mode = { kind: 'new'; supplierId?: string } | { kind: 'edit' | 'receive'; po: PurchaseOrder };
 
 const invalidate = [qk.purchaseOrders(), qk.inventory(), qk.menu()];
 const total = (lines: Line[]) => lines.reduce((s, l) => s + Math.round((l.qty ?? 0) * (l.unitCost ?? 0)), 0);
@@ -20,11 +20,11 @@ const total = (lines: Line[]) => lines.reduce((s, l) => s + Math.round((l.qty ??
 const dayToIso = (day: string) => `${day}T12:00:00+03:00`;
 const isoToDay = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Europe/Istanbul' }) : '');
 
-function OrderDrawer({ mode, ingredients, suppliers, onClose }: { mode: Mode; ingredients: Ingredient[]; suppliers: Supplier[]; onClose: () => void }) {
+export function OrderDrawer({ mode, ingredients, suppliers, onClose }: { mode: Mode; ingredients: Ingredient[]; suppliers: Supplier[]; onClose: () => void }) {
   const po = mode.kind === 'new' ? null : mode.po;
   const receiving = mode.kind === 'receive';
   const nextKey = useRef(1000);
-  const [supplierId, setSupplierId] = useState(po?.supplierId ?? '');
+  const [supplierId, setSupplierId] = useState(po?.supplierId ?? (mode.kind === 'new' ? mode.supplierId : undefined) ?? '');
   const [expected, setExpected] = useState(() => isoToDay(po?.expectedAt ?? null));
   const [lines, setLines] = useState<Line[]>(
     () => po?.items.map((i, k) => ({ key: k, ingredientId: i.ingredientId, qty: i.qty, unitCost: i.unitCost ?? null })) ?? [{ key: 0, ingredientId: '', qty: null, unitCost: null }],

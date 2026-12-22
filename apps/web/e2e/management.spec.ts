@@ -69,7 +69,7 @@ test('malzeme ve tedarikçi ekle', async () => {
   await page.getByLabel('Par seviyesi').fill('5');
   await page.getByLabel('Açılış stoğu').fill('10');
   await page.getByLabel('Birim maliyet').fill('40');
-  await page.getByLabel('Tedarikçi', { exact: false }).selectOption({ label: 'Bostan Hali' });
+  await dialog('Yeni malzeme').getByLabel('Tedarikçi', { exact: false }).selectOption({ label: 'Bostan Hali' });
   await page.getByRole('button', { name: 'Kaydet' }).click();
   await expect(onHand()).toHaveText('10 kg');
 });
@@ -97,7 +97,7 @@ test('ürün + reçete → marj görünür; tükendi işaretle', async () => {
   await card.getByRole('switch').click();
   await expect(card.getByText('Tükendi', { exact: true })).toBeVisible();
   await page.reload();
-  await expect(card.getByRole('switch')).toBeChecked();
+  await expect(card.getByRole('switch')).not.toBeChecked();
 
   // Derin bağlantı ve kârlılık görünümü.
   await page.getByRole('button', { name: 'Domates salatası', exact: true }).click();
@@ -145,7 +145,6 @@ test('personel ve vardiya; çakışma reddedilir', async () => {
   await page.getByRole('button', { name: 'Kaydet' }).click();
   await expect(page.getByRole('list', { name: 'Personel' })).toContainText('Deniz Garson');
 
-  await page.getByRole('tab', { name: 'Vardiya çizelgesi' }).click();
   const add = async (start: string, end: string) => {
     await page.getByRole('button', { name: 'Vardiya ekle', exact: true }).click();
     await dialog('Yeni vardiya').getByLabel('Personel').selectOption({ label: 'Deniz Garson' });
@@ -160,7 +159,7 @@ test('personel ve vardiya; çakışma reddedilir', async () => {
   await expect(dialog('Yeni vardiya').getByRole('alert')).toContainText('aynı saatte başka vardiyası var');
   await page.keyboard.press('Escape');
   // 7,5 sa × 150 ₺
-  await expect(page.getByText('₺1.125', { exact: true })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Personel' }).getByText('₺1.125', { exact: true })).toBeVisible();
 });
 
 test('rapor aralığı, CSV, grafikler ve gelişmiş rapor kapısı', async () => {
@@ -195,8 +194,8 @@ test('rapor aralığı, CSV, grafikler ve gelişmiş rapor kapısı', async () =
   await expect(chart.getByText(/^\d{1,2} [A-ZÇĞİÖŞÜ]\S{2}$/).first()).toBeVisible();
   await expect(chart.getByText('0', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Günlük ciro\s*\(₺\)/ })).toBeVisible();
-  const box = (await chart.locator('.recharts-bar-rectangle path').last().boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const box = (await chart.locator('.recharts-cartesian-grid').boundingBox())!;
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2);
   await expect(chart.locator('.recharts-tooltip-wrapper')).toContainText('₺220,00');
 
   const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'CSV indir' }).click()]);

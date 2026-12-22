@@ -1,13 +1,13 @@
 import type { MenuCategory, Product } from '@sofra/shared';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, MessageSquarePlus, Plus, Search } from 'lucide-react';
+import { BookOpen, MessageSquarePlus, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../../app/session';
 import { api } from '../../lib/api';
 import { formatMoney } from '../../lib/format';
 import { qk } from '../../lib/queryKeys';
-import { buttonStyles, EmptyState, ErrorState, IconButton, Input, NumberStepper, SegmentedControl, Skeleton } from '../../ui';
+import { buttonStyles, EmptyState, ErrorState, FilterChips, IconButton, Input, NumberStepper, SearchInput, Skeleton } from '../../ui';
 
 export interface CartLine {
   productId: string;
@@ -58,12 +58,10 @@ export function ProductPicker({ lines, onChange }: { lines: CartLine[]; onChange
 
   return (
     <div className="space-y-3">
-      <div className="relative">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-        <Input type="search" aria-label="Ürün ara" placeholder="Ürün ara…" className="pl-9" value={text} onChange={(e) => setText(e.target.value)} />
-      </div>
+      <SearchInput aria-label="Ürün ara" placeholder="Ürün ara…" value={text} onChange={(e) => setText(e.target.value)} />
       {!needle && (
-        <SegmentedControl
+        <FilterChips
+          className="sm:flex-nowrap"
           label="Kategori"
           value={category}
           onValueChange={setCategory}
@@ -77,8 +75,11 @@ export function ProductPicker({ lines, onChange }: { lines: CartLine[]; onChange
               type="button"
               disabled={p.soldOut}
               onClick={() => add(p)}
-              className="flex min-h-12 w-full items-center gap-2 rounded-control border border-line bg-surface px-3 py-2 text-left hover:bg-surface-2 disabled:opacity-60"
+              className="flex min-h-14 w-full items-center gap-2.5 rounded-inner bg-surface-2 px-2.5 py-2 text-left hover:bg-surface-3 disabled:opacity-60"
             >
+              <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-surface-2 text-base font-bold text-muted">
+                {p.name.charAt(0).toLocaleUpperCase('tr-TR')}
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{p.name}</span>
                 <span className="num block text-13 text-muted">{formatMoney(p.price)}{p.soldOut && ' · Tükendi'}</span>
@@ -92,7 +93,7 @@ export function ProductPicker({ lines, onChange }: { lines: CartLine[]; onChange
       {lines.length > 0 && (
         <div>
           <h3 className="mb-1 text-13 font-bold text-muted">Seçilen kalemler</h3>
-          <ul aria-label="Seçilen kalemler" className="divide-y divide-line rounded-card border border-line">
+          <ul aria-label="Seçilen kalemler" className="divide-y divide-line rounded-inner bg-surface-2">
             {lines.map((l) => (
               <li key={l.productId} className="space-y-2 p-2">
                 <div className="flex flex-wrap items-center gap-2">

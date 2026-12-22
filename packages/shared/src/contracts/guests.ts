@@ -39,7 +39,11 @@ export const guestDetailSchema = z
   })
   .meta({ id: 'GuestDetail' });
 
-export const guestListQuery = pageQuery.extend({ q: z.string().trim().max(100).optional() });
+export const guestListQuery = pageQuery.extend({
+  q: z.string().trim().max(100).optional(),
+  /** regular: en az 5 kapalı adisyon; new: kapalı adisyonu yok. */
+  segment: z.enum(['vip', 'regular', 'new', 'allergy']).optional(),
+});
 export const guestListResponse = pageOf(guestSchema);
 
 const input = {

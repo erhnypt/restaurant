@@ -11,3 +11,5 @@ export const PO_STATUS: Record<PurchaseOrder['status'], { label: string; tone: T
   cancelled: { label: 'İptal', tone: 'late' },
 };
 export const UNITS = [{ value: 'kg', label: 'kg' }, { value: 'lt', label: 'lt' }, { value: 'adet', label: 'adet' }];
+/** Kategori noktası; ada göre sıralı kategorilere sırayla verilir. */
+export const CATEGORY_COLORS = ['var(--mint-b)', 'var(--butter-b)', 'var(--peach-b)', 'var(--chart-4)', 'var(--chart-context)'];

@@ -1,7 +1,6 @@
 import type { Ingredient, Supplier } from '@sofra/shared';
-import { ClipboardCheck, Minus, Package, Plus, Search, Trash2, TriangleAlert } from 'lucide-react';
+import { Ellipsis, Minus, Package, Pencil, Plus, Search, Trash2, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSession } from '../../app/session';
 import { api } from '../../lib/api';
 import { formatMoney, formatNumber } from '../../lib/format';
@@ -9,18 +8,21 @@ import { errorMessage } from '../../lib/queryClient';
 import { qk } from '../../lib/queryKeys';
 import { useApiMutation } from '../../lib/useApiMutation';
 import {
-  Button, Card, CHART_COLORS, chartAxis, chartGrid, ChartFrame, ChartTooltip, Checkbox, Chip, ConfirmDialog, Dialog, Drawer,
-  EmptyState, Field, FormError, IconButton, Input, MoneyInput, QtyInput, SegmentedControl, Select, StatTile, Table,
+  Button, Card, CardTitle, Checkbox, Chip, ConfirmDialog, Dialog, Drawer, EmptyState, Field, FilterChips, FormError, IconButton, Input, Menu,
+  MoneyInput, ProgressBar, QtyInput, SearchInput, SegmentedControl, Select, Table,
 } from '../../ui';
-import { UNITS } from './labels';
+import { money } from '../reports/format';
+import { CATEGORY_COLORS, UNITS } from './labels';
+import { OrderDrawer, type Mode } from './PurchaseOrders';
+import { Side } from './Side';
 
 const qty = (n: number, unit: string) => `${formatNumber(n)} ${unit}`;
 
 /** Sayım (yeni toplam), fire veya alış. */
-function MovementDialog({ item, onClose }: { item: Ingredient; onClose: () => void }) {
+function MovementDialog({ item, delta = 0, onClose }: { item: Ingredient; delta?: number; onClose: () => void }) {
   const { canWrite } = useSession();
   const [type, setType] = useState<'count' | 'waste' | 'purchase'>('count');
-  const [amount, setAmount] = useState<number | null>(Math.max(item.onHand, 0));
+  const [amount, setAmount] = useState<number | null>(Math.max(Math.round((item.onHand + delta) * 1000) / 1000, 0));
   const [unitCost, setUnitCost] = useState<number | null>(item.unitCost ?? null);
   const [note, setNote] = useState('');
   const save = useApiMutation({
@@ -161,114 +163,144 @@ function IngredientDrawer({ item, suppliers, onClose }: { item: Ingredient | nul
 export function Ingredients({ ingredients, suppliers }: { ingredients: Ingredient[]; suppliers: Supplier[] }) {
   const { can, canWrite } = useSession();
   const [search, setSearch] = useState('');
-  const [category, setCategory] = useState('');
+  const [category, setCategory] = useState('all');
   const [belowOnly, setBelowOnly] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Ingredient | 'new' | null>(null);
-  const [counting, setCounting] = useState<Ingredient | null>(null);
+  const [counting, setCounting] = useState<{ item: Ingredient; delta: number } | null>(null);
+  const [order, setOrder] = useState<Mode | null>(null);
 
   const active = ingredients.filter((i) => i.isActive);
   const below = active.filter((i) => i.onHand < i.parLevel);
   const categories = [...new Set(active.map((i) => i.category))].sort((a, b) => a.localeCompare(b, 'tr'));
+  const colorOf = (c: string) => CATEGORY_COLORS[Math.max(0, categories.indexOf(c)) % CATEGORY_COLORS.length]!;
   const term = search.trim().toLocaleLowerCase('tr-TR');
-  const rows = (showInactive ? ingredients : active).filter(
-    (i) => (!category || i.category === category) && (!belowOnly || i.onHand < i.parLevel) && (!term || i.name.toLocaleLowerCase('tr-TR').includes(term)),
-  );
-  const byCategory = categories
-    .map((c) => ({ category: c, value: active.filter((i) => i.category === c).reduce((sum, i) => sum + Math.max(i.value ?? 0, 0), 0) }))
-    .sort((a, b) => b.value - a.value);
+  const ratio = (i: Ingredient) => (i.parLevel > 0 ? i.onHand / i.parLevel : Number.MAX_SAFE_INTEGER);
+  const rows = (showInactive ? ingredients : active)
+    .filter((i) => (category === 'all' || i.category === category) && (!belowOnly || i.onHand < i.parLevel) && (!term || i.name.toLocaleLowerCase('tr-TR').includes(term)))
+    .sort((a, b) => ratio(a) - ratio(b) || a.name.localeCompare(b.name, 'tr'));
   // Maliyetler yalnızca inventory.write izni olana döner (mutfak görmez).
   const costly = can('inventory.write');
   const addButton = canWrite('inventory.write') && (
     <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>Yeni malzeme</Button>
   );
 
+  const stepper = (i: Ingredient) => (
+    <span className="inline-flex items-center justify-end gap-1">
+      {canWrite('inventory.count') && i.isActive && (
+        <span className="inline-flex h-11 items-center rounded-full bg-surface-2">
+          <IconButton className="size-11" label={`${i.name}: bir eksik`} onClick={() => setCounting({ item: i, delta: -1 })}><Minus aria-hidden className="size-4" /></IconButton>
+          <button type="button" className="num min-h-11 min-w-11 rounded-full px-1 font-bold hover:bg-surface-3" aria-label={`${i.name} say`} title="Say" onClick={() => setCounting({ item: i, delta: 0 })}>
+            {formatNumber(i.onHand)}
+          </button>
+          <IconButton className="size-11" label={`${i.name}: bir fazla`} onClick={() => setCounting({ item: i, delta: 1 })}><Plus aria-hidden className="size-4" /></IconButton>
+        </span>
+      )}
+      {canWrite('inventory.write') && (
+        <Menu
+          trigger={<IconButton className="size-11" label={`${i.name} işlemleri`}><Ellipsis aria-hidden className="size-4" /></IconButton>}
+          items={[{ label: 'Düzenle', icon: <Pencil className="size-4" />, onSelect: () => setEditing(i) }]}
+        />
+      )}
+    </span>
+  );
+
   return (
     <div className="space-y-4">
       {!ingredients.length ? (
-        <EmptyState icon={Package} title="Henüz malzeme yok" description="Malzemeleri ekleyin; reçeteli ürünler satıldıkça stok kendiliğinden düşer." action={addButton || undefined} />
+        <Card>
+          <EmptyState icon={Package} title="Henüz malzeme yok" description="Malzemeleri ekleyin; reçeteli ürünler satıldıkça stok kendiliğinden düşer." action={addButton || undefined} />
+        </Card>
       ) : (
         <>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {costly && <StatTile label="Stok değeri" value={formatMoney(byCategory.reduce((s, c) => s + c.value, 0))} icon={Package} />}
-            <StatTile label="Par altında" value={below.length} hint="Sipariş verilmesi gerekenler" icon={TriangleAlert} />
-            <StatTile label="Malzeme" value={active.length} hint={`${categories.length} kategori`} icon={ClipboardCheck} />
-          </div>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="relative block w-full sm:w-56">
-              <span className="sr-only">Malzeme ara</span>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-              <Input className="pl-9" placeholder="Malzeme ara" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
-            <Select className="w-full sm:w-48" aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Tüm kategoriler" options={categories.map((c) => ({ value: c, label: c }))} />
-            <Checkbox checked={belowOnly} onCheckedChange={setBelowOnly}>Yalnızca par altı</Checkbox>
+            <FilterChips
+              label="Kategoriler"
+              value={category}
+              onValueChange={setCategory}
+              options={[
+                { value: 'all', label: 'Tümü', count: active.length },
+                ...categories.map((c) => ({ value: c, label: c, dot: colorOf(c), count: active.filter((i) => i.category === c).length })),
+              ]}
+            />
+            <SearchInput className="w-full sm:w-44" aria-label="Malzeme ara" placeholder="Malzeme ara" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <Button aria-pressed={belowOnly} className={belowOnly ? 'bg-primary text-on-primary hover:bg-primary' : ''} icon={<TriangleAlert className="size-4" />} onClick={() => setBelowOnly((v) => !v)}>
+              Yalnızca par altı <span className="num">{below.length}</span>
+            </Button>
             {active.length < ingredients.length && <Checkbox checked={showInactive} onCheckedChange={setShowInactive}>Pasifler</Checkbox>}
             <div className="ml-auto">{addButton}</div>
           </div>
-          <Card>
-            {rows.length ? (
-              <Table
-                caption="Malzemeler"
-                rows={rows}
-                rowKey={(i) => i.id}
-                columns={[
-                  {
-                    header: 'Malzeme',
-                    primary: true,
-                    cell: (i) => (
-                      <span className="inline-flex flex-wrap items-center gap-2">
-                        <span className="font-semibold">{i.name}</span>
-                        {!i.isActive && <Chip>Pasif</Chip>}
-                        {i.onHand < 0 ? <Chip tone="late" icon={TriangleAlert}>Eksi</Chip> : i.onHand < i.parLevel && <Chip tone="preparing" icon={TriangleAlert}>Par altı</Chip>}
-                      </span>
-                    ),
-                  },
-                  { header: 'Kategori', cell: (i) => i.category },
-                  { header: 'Eldeki', align: 'right', cell: (i) => <span data-testid={`onhand-${i.name}`}>{qty(i.onHand, i.unit)}</span> },
-                  { header: 'Par', align: 'right', cell: (i) => qty(i.parLevel, i.unit) },
-                  { header: 'Kalan gün', align: 'right', cell: (i) => (i.daysLeft === null ? '—' : formatNumber(Math.max(0, Math.round(i.daysLeft)))) },
-                  ...(costly
-                    ? [
-                        { header: 'Birim maliyet', align: 'right' as const, cell: (i: Ingredient) => formatMoney(i.unitCost ?? 0) },
-                        { header: 'Değer', align: 'right' as const, cell: (i: Ingredient) => formatMoney(i.value ?? 0) },
-                      ]
-                    : []),
-                  {
-                    header: 'İşlem',
-                    align: 'right',
-                    cell: (i) => (
-                      <span className="inline-flex flex-wrap justify-end gap-2">
-                        {canWrite('inventory.count') && i.isActive && <Button onClick={() => setCounting(i)} aria-label={`${i.name} say`}>Say</Button>}
-                        {canWrite('inventory.write') && <Button variant="ghost" onClick={() => setEditing(i)} aria-label={`${i.name} düzenle`}>Düzenle</Button>}
-                      </span>
-                    ),
-                  },
-                ]}
-              />
-            ) : (
-              <EmptyState icon={Search} title="Eşleşen malzeme yok" />
-            )}
-          </Card>
-          {costly && <ChartFrame
-            title="Kategoriye göre stok değeri"
-            unit="₺"
-            height={Math.max(160, byCategory.length * 36 + 40)}
-            isEmpty={!byCategory.some((c) => c.value > 0)}
-            emptyText="Stok değeri henüz sıfır."
-            table={{ columns: ['Kategori', 'Değer'], rows: byCategory.map((c) => [c.category, formatMoney(c.value)]) }}
-          >
-            <BarChart data={byCategory} layout="vertical" margin={{ left: 8, right: 16 }}>
-              <CartesianGrid {...chartGrid} vertical horizontal={false} />
-              <XAxis type="number" {...chartAxis} tickFormatter={(v: number) => formatNumber(v / 100)} />
-              <YAxis type="category" dataKey="category" width={96} {...chartAxis} />
-              <Tooltip cursor={{ fill: 'var(--surface-2)' }} content={<ChartTooltip format={formatMoney} />} />
-              <Bar isAnimationActive={false} dataKey="value" name="Stok değeri" fill={CHART_COLORS[0]} radius={[0, 4, 4, 0]} maxBarSize={20} />
-            </BarChart>
-          </ChartFrame>}
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,883fr)_minmax(0,403fr)]">
+            <Card>
+              <CardTitle meta={`${rows.length} malzeme`}>Stok sayımı</CardTitle>
+              {rows.length ? (
+                <Table
+                  caption="Malzemeler"
+                  rows={rows}
+                  rowKey={(i) => i.id}
+                  columns={[
+                    {
+                      header: 'Malzeme',
+                      primary: true,
+                      cell: (i) => (
+                        <span className="flex items-center gap-2.5">
+                          <span aria-hidden className="size-2.5 shrink-0 rounded-[3px]" style={{ background: colorOf(i.category) }} />
+                          <span className="min-w-0">
+                            <span className="flex flex-wrap items-center gap-2 font-semibold">
+                              {i.name}
+                              {!i.isActive && <Chip>Pasif</Chip>}
+                              {i.onHand < 0 && <Chip tone="late" icon={TriangleAlert}>Eksi</Chip>}
+                            </span>
+                            <span className="block text-13 font-medium text-muted">{i.category}{i.supplierName ? ` · ${i.supplierName}` : ''}</span>
+                          </span>
+                        </span>
+                      ),
+                    },
+                    {
+                      header: 'Eldeki / par',
+                      className: 'md:w-44',
+                      cell: (i) => (
+                        <span className="inline-block w-36 text-left">
+                          <span className="num block whitespace-nowrap">
+                            <span className="font-bold" data-testid={`onhand-${i.name}`}>{qty(i.onHand, i.unit)}</span>
+                            <span className="text-muted"> / {qty(i.parLevel, i.unit)}</span>
+                            {i.onHand < i.parLevel && <span className="sr-only"> (par altı)</span>}
+                          </span>
+                          <ProgressBar
+                            className="mt-1.5"
+                            value={Math.max(0, i.onHand)}
+                            max={i.parLevel > 0 ? i.parLevel * 1.5 : Math.max(1, i.onHand)}
+                            marker={i.parLevel > 0 ? i.parLevel : undefined}
+                            tone={ratio(i) < 0.5 ? 'peach' : ratio(i) < 1 ? 'butter' : 'mint'}
+                            label={`${i.name} stok düzeyi`}
+                          />
+                        </span>
+                      ),
+                    },
+                    {
+                      header: 'Kalan gün',
+                      cell: (i) => (i.daysLeft === null ? '—' : i.daysLeft < 1 ? <span className="font-bold text-danger">Bugün biter</span> : <span className={`num whitespace-nowrap ${i.daysLeft < 2 ? 'text-danger' : i.daysLeft < 4 ? 'text-status-new' : ''}`}><b>{formatNumber(Math.round(i.daysLeft * 10) / 10)}</b> gün</span>),
+                    },
+                    ...(costly
+                      ? [
+                          { header: 'Birim maliyet', align: 'right' as const, cell: (i: Ingredient) => formatMoney(i.unitCost ?? 0) },
+                          { header: 'Değer', align: 'right' as const, cell: (i: Ingredient) => <b>{money(i.value ?? 0)}</b> },
+                        ]
+                      : []),
+                    { header: 'Sayım', align: 'right', cell: stepper },
+                  ]}
+                />
+              ) : (
+                <EmptyState icon={Search} title="Eşleşen malzeme yok" />
+              )}
+            </Card>
+            <Side ingredients={active} suppliers={suppliers} categories={categories} colorOf={colorOf} onOrder={setOrder} />
+          </div>
         </>
       )}
       {editing && <IngredientDrawer item={editing === 'new' ? null : editing} suppliers={suppliers} onClose={() => setEditing(null)} />}
-      {counting && <MovementDialog item={counting} onClose={() => setCounting(null)} />}
+      {counting && <MovementDialog item={counting.item} delta={counting.delta} onClose={() => setCounting(null)} />}
+      {order && <OrderDrawer mode={order} ingredients={ingredients} suppliers={suppliers} onClose={() => setOrder(null)} />}
     </div>
   );
 }

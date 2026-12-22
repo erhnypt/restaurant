@@ -91,13 +91,14 @@ export function NewOrderDrawer({ open, onOpenChange }: NewOrderDrawerProps) {
       title="Yeni sipariş"
       footer={
         <>
-          <span className="num mr-auto self-center font-display text-xl font-bold">{formatMoney(cartTotal(lines))}</span>
+          <span className="num mr-auto self-center text-2xl font-bold">{formatMoney(cartTotal(lines))}</span>
           <Button variant="primary" loading={busy} onClick={() => void submit()}>Mutfağa gönder</Button>
         </>
       }
     >
       <div className="space-y-4">
-        <SegmentedControl label="Sipariş tipi" value={channel} onValueChange={(v) => setChannel(v as Channel)} options={channels} />
+        <SegmentedControl className="flex" label="Sipariş tipi" value={channel} onValueChange={(v) => setChannel(v as Channel)}
+          options={channels.map((c) => ({ ...c, icon: CHANNEL_META[c.value].icon }))} />
         {channel === 'dine_in' ? (
           floor.data && !tables.length ? (
             <p className="text-muted">

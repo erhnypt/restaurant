@@ -1,16 +1,18 @@
 import { addDays, businessDate, zonedParts, zonedToUtc } from '@sofra/shared';
+import { formatDayMonth, formatNumber } from '../../lib/format';
 import type { Department, Shift, StaffColor } from './types';
 
 export const DEPARTMENTS: Record<Department, string> = { kitchen: 'Mutfak', service: 'Servis', bar: 'Bar', management: 'Yönetim' };
-export const COLORS: Record<StaffColor, { label: string; var: string }> = {
-  plum: { label: 'Mürdüm', var: 'var(--primary)' },
-  blue: { label: 'Mavi', var: 'var(--status-new)' },
-  green: { label: 'Yeşil', var: 'var(--status-ready)' },
-  amber: { label: 'Kehribar', var: 'var(--status-preparing)' },
-  red: { label: 'Kırmızı', var: 'var(--status-late)' },
-  teal: { label: 'Turkuaz', var: 'var(--chart-3)' },
-  slate: { label: 'Gri', var: 'var(--chart-context)' },
-  rose: { label: 'Gül', var: 'var(--chart-1)' },
+export const DEPARTMENT_ORDER: Department[] = ['kitchen', 'service', 'bar', 'management'];
+/** Departman rengi: nokta, dolu kart (tile) ve ilerleme çubuğu. */
+export const DEPARTMENT_TONE: Record<Department, { tile: 'peach' | 'butter' | 'mint' | 'slate'; chip: 'preparing' | 'new' | 'ready' | 'slate'; dot: string }> = {
+  kitchen: { tile: 'peach', chip: 'preparing', dot: 'var(--peach-b)' },
+  service: { tile: 'butter', chip: 'new', dot: 'var(--butter-b)' },
+  bar: { tile: 'mint', chip: 'ready', dot: 'var(--mint-b)' },
+  management: { tile: 'slate', chip: 'slate', dot: 'var(--chart-4)' },
+};
+export const COLORS: Record<StaffColor, string> = {
+  plum: 'Mürdüm', blue: 'Mavi', green: 'Yeşil', amber: 'Kehribar', red: 'Kırmızı', teal: 'Turkuaz', slate: 'Gri', rose: 'Gül',
 };
 
 /** Haftanın pazartesisi. */
@@ -43,3 +45,15 @@ export function shiftTimes(day: string, start: string, end: string, dayStartHour
 }
 
 export const dayOfShift = (s: Shift, dayStartHour: number, timeZone: string) => businessDate(new Date(s.startsAt), dayStartHour, timeZone);
+
+export const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+export const WEEKDAYS_LONG = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+/** Yerel öğlen: gün etiketi saat diliminden etkilenmez. */
+export const dayLabel = (day: string) => formatDayMonth(`${day}T12:00:00Z`);
+const oneDecimal = (n: number) => formatNumber(Math.round(n * 10) / 10);
+/** 7.5 → "7,5 sa" */
+export const hours = (h: number) => `${oneDecimal(h)} sa`;
+/** Vardiyaların ücret toplamı (kuruş). */
+export const costOf = (shifts: Shift[], byId: Map<string, { hourlyWage: number }>) =>
+  shifts.reduce((sum, s) => sum + Math.round(hoursOf(s) * (byId.get(s.staffId)?.hourlyWage ?? 0)), 0);
+export const sumHours = (shifts: Shift[]) => shifts.reduce((sum, s) => sum + hoursOf(s), 0);

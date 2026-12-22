@@ -135,6 +135,8 @@ test('rezervasyon oluştur, çakışmayı gör, oturt', async () => {
     await form.getByRole('button', { name: 'Kaydet' }).click();
   };
   await fill('Ayla Deneme');
+  // Geniş ekranda varsayılan görünüm çizelgedir.
+  await owner.getByRole('radio', { name: 'Liste' }).click();
   await expect(owner.getByRole('article', { name: 'Ayla Deneme rezervasyonu' })).toBeVisible();
   await owner.getByRole('button', { name: 'Rezervasyon ekle' }).click();
   await fill('Burak Deneme');

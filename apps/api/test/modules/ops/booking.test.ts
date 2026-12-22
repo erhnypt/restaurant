@@ -78,6 +78,29 @@ describe('rezervasyon, bekleme listesi, misafir', () => {
     expect(row!.is_active).toBe(false);
   });
 
+  it('misafir listesi segment süzgeci: vip, alerji, yeni, müdavim; sayfalamayla birlikte', async () => {
+    const make = (name: string, extra: object = {}) => ok(w, 'POST', '/guests', { name: `Segment ${name}`, ...extra });
+    const vip = await make('Vip', { isVip: true });
+    const allergic = await make('Alerji', { allergies: ['süt'] });
+    const regular = await make('Müdavim');
+    await ownerQuery(
+      `insert into checks (tenant_id, id, number, business_date, channel, status, guest_id, closed_at)
+       select tenant_id, gen_random_uuid(), 9000 + n, current_date, 'takeaway', 'closed', id, now()
+       from guests, generate_series(1, 5) n where id = $1`,
+      [regular.id],
+    );
+    const ids = async (segment: string) =>
+      (await ok(w, 'GET', `/guests?q=Segment&segment=${segment}`)).data.map((g: { id: string }) => g.id).sort();
+    expect(await ids('vip')).toEqual([vip.id]);
+    expect(await ids('allergy')).toEqual([allergic.id]);
+    expect(await ids('regular')).toEqual([regular.id]);
+    expect(await ids('new')).toEqual([vip.id, allergic.id].sort());
+    const first = await ok(w, 'GET', '/guests?q=Segment&segment=new&limit=1');
+    const second = await ok(w, 'GET', `/guests?q=Segment&segment=new&limit=1&cursor=${first.nextCursor}`);
+    expect([first.data[0].id, second.data[0].id].sort()).toEqual([vip.id, allergic.id].sort());
+    expect((await call(w, w.owner, 'GET', '/guests?segment=x')).status).toBe(400);
+  });
+
   it('anonymize misafiri ve tüm kopyaları temizler', async () => {
     const phone = '+905339998877';
     const guest = await ok(w, 'POST', '/guests', { name: 'Gizli Kişi', phone, allergies: ['fıstık'] });
