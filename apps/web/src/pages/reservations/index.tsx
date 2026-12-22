@@ -55,7 +55,7 @@ export default function ReservationsPage() {
             const date = new Date(`${d}T12:00:00Z`);
             return (
               <button key={d} type="button" aria-pressed={d === day} aria-label={`${longDay.format(date)}, ${count} rezervasyon`} onClick={() => setDay(d)}
-                className={cn('flex min-h-16 min-w-14 flex-1 flex-col items-center justify-center rounded-control border', d === day ? 'border-primary bg-primary-soft text-primary' : 'border-line bg-surface')}>
+                className={cn('flex min-h-16 min-w-14 flex-1 flex-col items-center justify-center rounded-control border', d === day ? 'border-accent-text bg-primary-soft text-accent-text' : 'border-line bg-surface')}>
                 <span className="text-xs font-semibold">{d === today ? 'Bugün' : dayName.format(date)}</span>
                 <span className="num font-display text-base font-bold">{date.getUTCDate()}</span>
                 <span className="num text-xs text-muted">{count || '·'}</span>

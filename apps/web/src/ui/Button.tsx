@@ -4,17 +4,20 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '../lib/cn';
 
 export const buttonStyles = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-control border font-semibold whitespace-nowrap select-none transition-colors disabled:opacity-50 aria-disabled:opacity-50',
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full border font-semibold whitespace-nowrap select-none transition disabled:opacity-50 aria-disabled:opacity-50',
   {
     variants: {
       variant: {
-        primary: 'border-primary bg-primary text-on-primary hover:bg-primary-hover',
-        secondary: 'border-line bg-surface text-text hover:bg-surface-2',
+        primary: 'border-transparent bg-primary bg-linear-to-br from-peach to-peach-strong text-on-primary shadow-accent hover:brightness-105',
+        secondary: 'border-line bg-surface-2 text-text hover:bg-surface-3',
         ghost: 'border-transparent bg-transparent text-text hover:bg-surface-2',
-        danger: 'border-danger bg-danger text-on-danger hover:opacity-90',
-        dangerOutline: 'border-line bg-surface text-danger hover:bg-surface-2',
+        danger: 'border-transparent bg-danger-fill text-on-danger hover:brightness-110',
+        dangerOutline: 'border-line bg-surface-2 text-danger hover:bg-surface-3',
+        /** `dark` ve `white` dolu kartların (Tile) üstü içindir. */
+        dark: 'border-transparent bg-ink-dark text-white hover:brightness-125',
+        white: 'border-transparent bg-white text-ink-navy hover:brightness-95',
       },
-      size: { md: 'min-h-11 px-4 text-sm', lg: 'min-h-12 px-6 text-base' },
+      size: { md: 'min-h-11 px-4.5 text-sm', lg: 'min-h-[50px] px-6 text-base' },
     },
     defaultVariants: { variant: 'secondary', size: 'md' },
   },

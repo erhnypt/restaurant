@@ -191,7 +191,7 @@ function AddOrder({ checkId, onDone }: { checkId: string; onDone: () => void }) 
     onSuccess: onDone,
   });
   return (
-    <section aria-label="Yeni fiş" className="space-y-3 rounded-card border border-primary p-3">
+    <section aria-label="Yeni fiş" className="space-y-3 rounded-card border border-accent-text p-3">
       <ProductPicker lines={lines} onChange={setLines} />
       <Checkbox checked={rush} onCheckedChange={setRush}>Acil</Checkbox>
       <div className="flex flex-wrap items-center justify-end gap-2">

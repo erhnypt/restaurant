@@ -73,8 +73,8 @@ export function NumberStepper({ value, onChange, min = 0, max = 999, step = 1, d
     else set(n);
   };
   return (
-    <div className="inline-flex items-center gap-1">
-      <IconButton variant="secondary" label={`${label} azalt`} disabled={disabled || value <= min} onClick={() => set(value - step)}>
+    <div className="inline-flex h-11 items-center rounded-full border border-line bg-surface-2">
+      <IconButton label={`${label} azalt`} disabled={disabled || value <= min} onClick={() => set(value - step)}>
         <Minus className="size-4" />
       </IconButton>
       <input
@@ -82,7 +82,7 @@ export function NumberStepper({ value, onChange, min = 0, max = 999, step = 1, d
         aria-label={label}
         inputMode={decimals ? 'decimal' : 'numeric'}
         disabled={disabled}
-        className={cn(controlStyles, 'num w-16 px-1 text-center')}
+        className="num h-full w-14 min-w-0 rounded-inner bg-transparent px-1 text-center text-[1rem] font-bold text-text"
         value={draft ?? plainQty(value)}
         onChange={(e) => {
           setDraft(e.target.value);
@@ -92,7 +92,7 @@ export function NumberStepper({ value, onChange, min = 0, max = 999, step = 1, d
         onBlur={commit}
         onKeyDown={(e) => e.key === 'Enter' && commit()}
       />
-      <IconButton variant="secondary" label={`${label} artır`} disabled={disabled || value >= max} onClick={() => set(value + step)}>
+      <IconButton label={`${label} artır`} disabled={disabled || value >= max} onClick={() => set(value + step)}>
         <Plus className="size-4" />
       </IconButton>
     </div>
@@ -137,12 +137,14 @@ export function MoneyInput({ value, onChange, className, onBlur, ...rest }: Mone
   );
 }
 
-export function Switch({ checked, onCheckedChange, label, description, disabled }: {
+export function Switch({ checked, onCheckedChange, label, description, disabled, hideLabel }: {
   checked: boolean; onCheckedChange: (v: boolean) => void; label: ReactNode; description?: ReactNode; disabled?: boolean;
+  /** Etiket yalnızca ekran okuyucuya; anahtar tek başına görünür. */
+  hideLabel?: boolean;
 }) {
   return (
-    <label className="flex min-h-11 items-center justify-between gap-4">
-      <span>
+    <label className={cn('flex min-h-11 items-center gap-4', hideLabel ? 'justify-center' : 'justify-between')}>
+      <span className={hideLabel ? 'sr-only' : undefined}>
         <span className="block font-semibold">{label}</span>
         {description && <span className="block text-13 text-muted">{description}</span>}
       </span>
@@ -150,9 +152,9 @@ export function Switch({ checked, onCheckedChange, label, description, disabled 
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}
-        className="relative h-6 w-11 shrink-0 rounded-full border border-line-strong bg-surface-2 data-[state=checked]:border-primary data-[state=checked]:bg-primary disabled:opacity-50"
+        className="hit h-[26px] w-11 shrink-0 rounded-full border border-line-strong bg-surface-3 data-[state=checked]:border-transparent data-[state=checked]:bg-mint-strong data-[state=checked]:bg-linear-to-r data-[state=checked]:from-mint data-[state=checked]:to-mint-strong disabled:opacity-50"
       >
-        <RSwitch.Thumb className="block size-4 translate-x-1 rounded-full bg-muted transition-transform data-[state=checked]:translate-x-6 data-[state=checked]:bg-on-primary" />
+        <RSwitch.Thumb className="block size-[22px] translate-x-px rounded-full bg-muted transition-transform data-[state=checked]:translate-x-[19px] data-[state=checked]:bg-white data-[state=checked]:shadow-tile" />
       </RSwitch.Root>
     </label>
   );
@@ -168,7 +170,7 @@ export function Checkbox({ checked, onCheckedChange, children, disabled, invalid
         onCheckedChange={(v) => onCheckedChange(v === true)}
         disabled={disabled}
         aria-invalid={invalid || undefined}
-        className="grid size-5 shrink-0 place-items-center rounded border border-line-strong bg-surface aria-invalid:border-danger data-[state=checked]:border-primary data-[state=checked]:bg-primary"
+        className="hit grid size-5 shrink-0 place-items-center rounded-[6px] border border-line-strong bg-surface-3 aria-invalid:border-danger data-[state=checked]:border-accent-text data-[state=checked]:bg-primary"
       >
         <RCheckbox.Indicator>
           <Check className="size-3.5 text-on-primary" strokeWidth={3} />

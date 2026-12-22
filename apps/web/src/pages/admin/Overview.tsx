@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { api } from '../../lib/api';
 import { formatDate, formatMoney } from '../../lib/format';
 import { qk } from '../../lib/queryKeys';
-import { Card, CardTitle, EmptyState, ErrorState, PageSkeleton, StatTile } from '../../ui';
+import { Card, CardTitle, EmptyState, ErrorState, HeadStat, PageSkeleton, StatTile } from '../../ui';
 import { StatusChip } from './common';
 
 export function OverviewPage() {
@@ -19,16 +19,18 @@ export function OverviewPage() {
   const s = stats.data;
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <StatTile label="Aylık yinelenen gelir" icon={Banknote} value={formatMoney(s.mrr)} hint="KDV hariç" />
-        <StatTile label="Açık fatura" icon={Receipt} value={formatMoney(s.openInvoiceTotal)} hint="KDV dahil tahsil edilecek" />
-        <StatTile label="İşletme" icon={Building2} value={s.total} hint={`${s.cancelled} iptal`} />
+      <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-x-[46px]">
+        <HeadStat label="Aylık yinelenen gelir · KDV hariç" icon={Banknote} value={formatMoney(s.mrr)} />
+        <HeadStat label="Açık fatura · KDV dahil" icon={Receipt} value={formatMoney(s.openInvoiceTotal)} />
+        <HeadStat label="İşletme" icon={Building2} value={s.total} badge={`${s.cancelled} iptal`} badgeTone="neutral" />
+      </div>
+      <div className="grid grid-cols-3 gap-3">
         <StatTile label="Aktif" icon={CircleCheck} value={s.active} />
         <StatTile label="Deneme" icon={CircleDashed} value={s.trialing} />
         <StatTile label="Geciken" icon={Clock} value={s.pastDue} hint={`${s.readOnly} salt okunur · ${s.suspended} askıda`} />
       </div>
       <Card>
-        <CardTitle action={<Link to="/isletmeler" className="inline-flex min-h-11 items-center font-semibold underline">Tümü</Link>}>İşletmeler</CardTitle>
+        <CardTitle to="/isletmeler" toLabel="Tüm işletmeler">İşletmeler</CardTitle>
         {recent.isError ? (
           <ErrorState error={recent.error} onRetry={() => void recent.refetch()} />
         ) : recent.data?.data.length === 0 ? (

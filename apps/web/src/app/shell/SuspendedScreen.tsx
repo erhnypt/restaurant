@@ -15,11 +15,11 @@ export function SuspendedScreen() {
   const save = (name: 'sales' | 'guests') =>
     download(`/exports/${name}.csv`, `${tenant.slug}-${name}.csv`).catch((e) => toast.error(errorMessage(e)));
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-4 px-4 py-8">
+    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-4 px-4 py-8">
       <Brand name={tenant.name} />
-      <div className="rounded-card border border-line bg-surface p-4">
-        <PauseCircle aria-hidden className="size-8 text-status-late" />
-        <h1 className="mt-3 text-2xl font-bold">{subscription.status === 'cancelled' ? 'Abonelik sona erdi' : 'Abonelik askıda'}</h1>
+      <div className="glass rounded-card p-6 text-center">
+        <PauseCircle aria-hidden className="mx-auto size-10 text-status-late" />
+        <h1 className="mt-3 text-2xl font-semibold">{subscription.status === 'cancelled' ? 'Abonelik sona erdi' : 'Abonelik askıda'}</h1>
         <p className="mt-1 text-muted">
           {can('billing.read')
             ? 'Verileriniz duruyor. Ödeme işlendiğinde erişim kendiliğinden açılır; sayfayı yenilemeniz gerekmez.'

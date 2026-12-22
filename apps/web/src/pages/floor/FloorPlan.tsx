@@ -110,7 +110,7 @@ function PlanTable({ table: t, unit, turnMin, editing, onOpen }: {
       data-status={t.status}
       onClick={() => onOpen(t.id)}
       style={style}
-      className={cn('absolute', tableClass, t.shape === 'round' ? 'rounded-full' : 'rounded-card', t.status === 'free' ? 'border-line' : 'border-line-strong', editing && 'touch-none cursor-move border-dashed border-primary')}
+      className={cn('absolute', tableClass, t.shape === 'round' ? 'rounded-full' : 'rounded-card', t.status === 'free' ? 'border-line' : 'border-line-strong', editing && 'touch-none cursor-move border-dashed border-accent-text')}
       {...(editing ? { ...listeners, ...attributes } : {})}
     >
       <TableInfo table={t} turnMin={turnMin} />

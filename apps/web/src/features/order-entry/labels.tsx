@@ -3,32 +3,32 @@ import {
   Armchair, Bike, CalendarClock, CheckCheck, CircleCheck, CircleDashed, CircleDot, Clock, Flame, Receipt, ShoppingBag,
   Sparkles, Users, UtensilsCrossed, XCircle, type LucideIcon,
 } from 'lucide-react';
-import { Chip, type Tone } from '../../ui';
+import { Chip, type TileTone, type Tone } from '../../ui';
 
-type Meta = { label: string; tone: Tone; icon: LucideIcon };
+type Meta = { label: string; tone: Tone; tile: TileTone; icon: LucideIcon };
 
 export const ORDER_META: Record<OrderStatus, Meta> = {
-  new: { label: 'Yeni', tone: 'new', icon: CircleDot },
-  preparing: { label: 'Hazırlanıyor', tone: 'preparing', icon: Flame },
-  ready: { label: 'Hazır', tone: 'ready', icon: CircleCheck },
-  served: { label: 'Servis edildi', tone: 'neutral', icon: CheckCheck },
-  cancelled: { label: 'İptal', tone: 'late', icon: XCircle },
+  new: { label: 'Yeni', tone: 'new', tile: 'butter', icon: CircleDot },
+  preparing: { label: 'Hazırlanıyor', tone: 'preparing', tile: 'peach', icon: Flame },
+  ready: { label: 'Hazır', tone: 'ready', tile: 'mint', icon: CircleCheck },
+  served: { label: 'Servis edildi', tone: 'slate', tile: 'slate', icon: CheckCheck },
+  cancelled: { label: 'İptal', tone: 'late', tile: 'hatched', icon: XCircle },
 };
 export const TABLE_META: Record<TableStatus, Meta> = {
-  free: { label: 'Boş', tone: 'neutral', icon: CircleDashed },
-  reserved: { label: 'Rezerve', tone: 'primary', icon: CalendarClock },
-  seated: { label: 'Oturdu', tone: 'new', icon: Users },
-  dining: { label: 'Serviste', tone: 'preparing', icon: UtensilsCrossed },
-  bill: { label: 'Hesap istendi', tone: 'late', icon: Receipt },
-  cleaning: { label: 'Temizlenecek', tone: 'ready', icon: Sparkles },
+  free: { label: 'Boş', tone: 'neutral', tile: 'outline', icon: CircleDashed },
+  reserved: { label: 'Rezerve', tone: 'slate', tile: 'slate', icon: CalendarClock },
+  seated: { label: 'Oturdu', tone: 'new', tile: 'butter', icon: Users },
+  dining: { label: 'Serviste', tone: 'preparing', tile: 'peach', icon: UtensilsCrossed },
+  bill: { label: 'Hesap istendi', tone: 'ready', tile: 'mint', icon: Receipt },
+  cleaning: { label: 'Temizlenecek', tone: 'neutral', tile: 'hatched', icon: Sparkles },
 };
 export const RESERVATION_META: Record<Reservation['status'], Meta> = {
-  pending: { label: 'Onay bekliyor', tone: 'preparing', icon: Clock },
-  confirmed: { label: 'Onaylı', tone: 'new', icon: CircleCheck },
-  seated: { label: 'Oturdu', tone: 'ready', icon: Armchair },
-  completed: { label: 'Tamamlandı', tone: 'neutral', icon: CheckCheck },
-  no_show: { label: 'Gelmedi', tone: 'late', icon: XCircle },
-  cancelled: { label: 'İptal', tone: 'neutral', icon: XCircle },
+  pending: { label: 'Onay bekliyor', tone: 'new', tile: 'butter', icon: Clock },
+  confirmed: { label: 'Onaylı', tone: 'ready', tile: 'mint', icon: CircleCheck },
+  seated: { label: 'Oturdu', tone: 'preparing', tile: 'peach', icon: Armchair },
+  completed: { label: 'Tamamlandı', tone: 'slate', tile: 'slate', icon: CheckCheck },
+  no_show: { label: 'Gelmedi', tone: 'late', tile: 'hatched', icon: XCircle },
+  cancelled: { label: 'İptal', tone: 'neutral', tile: 'hatched', icon: XCircle },
 };
 export const CHANNEL_META: Record<Channel, { label: string; icon: LucideIcon }> = {
   dine_in: { label: 'Salon', icon: UtensilsCrossed },
@@ -43,8 +43,8 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
 };
 
 export const TONE_TEXT: Record<Tone, string> = {
-  neutral: 'text-muted', primary: 'text-primary', new: 'text-status-new', preparing: 'text-status-preparing',
-  ready: 'text-status-ready', late: 'text-status-late',
+  neutral: 'text-muted', primary: 'text-accent-text', new: 'text-status-new', preparing: 'text-status-preparing',
+  ready: 'text-status-ready', slate: 'text-muted', late: 'text-status-late',
 };
 
 export function StatusChip({ meta }: { meta: Meta }) {

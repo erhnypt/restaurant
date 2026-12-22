@@ -1,8 +1,7 @@
 import { ChartColumn, Table2 } from 'lucide-react';
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { ResponsiveContainer } from 'recharts';
-import { Button } from './Button';
-import { Card, EmptyState, ErrorState, Skeleton } from './display';
+import { Card, CircleButton, EmptyState, ErrorState, Skeleton } from './display';
 
 /** Seri renkleri SABİT sırada kullanılır (renk-körlüğü için doğrulandı). 5. seri → "Diğer". */
 export const CHART_COLORS = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)'] as const;
@@ -11,10 +10,11 @@ export const CHART_CONTEXT = 'var(--chart-context)';
 
 export const chartAxis = {
   stroke: 'var(--line)',
-  tick: { fill: 'var(--muted)', fontSize: 12 },
+  tick: { fill: 'var(--muted)', fontSize: 13 },
   tickLine: false,
+  axisLine: false,
 } as const;
-export const chartGrid = { stroke: 'var(--line)', vertical: false } as const;
+export const chartGrid = { stroke: 'var(--line)', strokeDasharray: '3 4', vertical: false } as const;
 
 interface TooltipPayload { name?: string; value?: number | string; color?: string; dataKey?: string | number }
 /** `<Tooltip content={<ChartTooltip format={formatMoney} />} />` */
@@ -23,7 +23,7 @@ export function ChartTooltip({ active, payload, label, format = String, labelFor
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-control border border-line bg-surface px-3 py-2 text-13 shadow-pop">
+    <div className="rounded-inner border border-line bg-surface px-3 py-2 text-13 text-text shadow-pop">
       <div className="font-bold">{labelFormat(label)}</div>
       {payload.map((p) => (
         <div key={String(p.dataKey)} className="flex items-center gap-2">
@@ -44,7 +44,7 @@ interface ChartFrameProps {
   unit?: string;
   height?: number;
   /** İki ve daha çok seride zorunlu. */
-  legend?: { label: string; color: string }[];
+  legend?: { label: string; color: string; dashed?: boolean }[];
   /** Verilirse "Tablo" görünümü düğmesi çıkar (erişilebilirlik). */
   table?: ChartTable;
   loading?: boolean;
@@ -61,17 +61,17 @@ export function ChartFrame({ title, unit, height = 260, legend, table, loading, 
   const [asTable, setAsTable] = useState(false);
   return (
     <Card>
-      <header className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-bold">
+      <header className="mb-3 flex min-h-10 flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold">
           {title}
-          {unit && <span className="ml-1 font-sans text-13 font-medium text-muted">({unit})</span>}
+          {unit && <span className="ml-1 text-13 font-medium text-muted">({unit})</span>}
         </h2>
         <div className="flex items-center gap-2">
           {action}
           {table && !isEmpty && (
-            <Button variant="ghost" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)} icon={asTable ? <ChartColumn className="size-4" /> : <Table2 className="size-4" />}>
-              {asTable ? 'Grafik' : 'Tablo'}
-            </Button>
+            <CircleButton label="Tablo görünümü" aria-pressed={asTable} onClick={() => setAsTable((v) => !v)} className="aria-pressed:bg-surface-3">
+              {asTable ? <ChartColumn aria-hidden className="size-4.5" /> : <Table2 aria-hidden className="size-4.5" />}
+            </CircleButton>
           )}
         </div>
       </header>
@@ -79,7 +79,11 @@ export function ChartFrame({ title, unit, height = 260, legend, table, loading, 
         <ul className="mb-2 flex flex-wrap gap-4 text-13 text-muted">
           {legend.map((l) => (
             <li key={l.label} className="flex items-center gap-2">
-              <span aria-hidden className="size-2.5 rounded-sm" style={{ background: l.color }} />
+              {l.dashed ? (
+                <span aria-hidden className="w-4 border-t-2 border-dashed" style={{ borderColor: l.color }} />
+              ) : (
+                <span aria-hidden className="size-2 rounded-full" style={{ background: l.color }} />
+              )}
               {l.label}
             </li>
           ))}

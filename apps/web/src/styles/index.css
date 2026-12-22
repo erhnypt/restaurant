@@ -1,64 +1,138 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/figtree';
-@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/urbanist';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Renklerin tek tanım yeri. Bileşenlerde hex yasaktır. */
 :root {
   color-scheme: light;
-  --bg: #f5f4f6;
-  --surface: #ffffff;
-  --surface-2: #eceaee;
-  --line: #ddd9e0;
-  --line-strong: #8d8492;
-  --text: #1e1820;
-  --muted: #625966;
-  --primary: #6a2c5b;
-  --primary-hover: #552248;
-  --on-primary: #ffffff;
-  --primary-soft: #f1e6ee;
-  --status-new: #235a95;
-  --status-preparing: #8f5000;
-  --status-ready: #19683f;
-  --status-late: #b3203a;
-  --danger: #b3203a;
+  --bg: #e6ebf6;
+  --surface: #f8f9fd;
+  --surface-2: rgb(40 56 100 / 0.07);
+  --surface-3: rgb(255 255 255 / 0.75);
+  --line: rgb(30 44 84 / 0.12);
+  --line-strong: #7a849f;
+  --text: #141a2e;
+  --muted: #525b75;
+  --primary: #f0b3a2;
+  --primary-hover: #eba491;
+  --on-primary: #2a1512;
+  --primary-soft: rgb(224 130 105 / 0.18);
+  --accent-text: #9a3d28;
+  --status-new: #735000;
+  --status-preparing: #9a3d28;
+  --status-ready: #14614a;
+  --status-late: #a8262f;
+  --danger: #a8262f;
+  --danger-fill: #a8262f;
   --on-danger: #ffffff;
-  --chart-1: #8e3d78;
-  --chart-2: #b8650a;
-  --chart-3: #008f6b;
-  --chart-4: #3d6fc4;
-  --chart-context: #a9a1ae;
-  --overlay: rgb(30 24 32 / 0.45);
-  --shadow-pop: 0 12px 32px rgb(30 24 32 / 0.16), 0 2px 6px rgb(30 24 32 / 0.08);
+  --chart-1: #cf735a;
+  --chart-2: #a97b1e;
+  --chart-3: #37906f;
+  --chart-4: #5b6684;
+  --chart-context: #5b6684;
+  --chart-track: rgb(30 44 84 / 0.08);
+  --overlay: rgb(20 26 46 / 0.38);
+  --focus: #141a2e;
+  --chip-late-bg: rgb(40 56 100 / 0.07);
+  --chip-late-fg: #a8262f;
+  --segment-on: #ffffff;
+  --bar-idle: rgb(91 102 132 / 0.35);
+  --glow-1: rgb(150 172 226 / 0.45);
+  --glow-2: rgb(176 190 232 / 0.4);
+  --glass-bg: linear-gradient(150deg, rgb(255 255 255 / 0.88), rgb(244 247 254 / 0.62));
+  --glass-edge: inset 0 0 0 1px rgb(255 255 255 / 0.8);
+  --tabs-bg: rgb(255 255 255 / 0.7);
+  --tabs-line: #ffffff;
+  --dock-bg: #343c55;
+  --dock-line: #343c55;
+  --dock-fg: #d5daea;
+  --dock-active: rgb(255 255 255 / 0.14);
+  --card-shadow: 0 14px 34px rgb(70 90 140 / 0.14);
+  --pop-shadow: 0 20px 50px rgb(40 56 100 / 0.22);
+
+  /* Dolu kart, personel ve sabit renkler iki temada aynıdır. */
+  --butter-a: #f5e1b4;
+  --butter-b: #e3c480;
+  --butter-text: #2b2110;
+  --butter-muted: #4b3c1f;
+  --peach-a: #f6cabd;
+  --peach-b: #e8a390;
+  --peach-text: #2a1512;
+  --peach-muted: #4d2d26;
+  --mint-a: #c4ead9;
+  --mint-b: #97d1b8;
+  --mint-text: #10261e;
+  --mint-muted: #28453a;
+  --slate-a: #46547c;
+  --slate-b: #34406a;
+  --slate-text: #eef1f9;
+  --slate-muted: #d3daeb;
+  --ink-dark: #241c0e;
+  --ink-navy: #141a2e;
+  --white: #ffffff;
+  --avatar-plum: #dfc3ee;
+  --avatar-blue: #bcd3f5;
+  --avatar-green: #bfe6c3;
+  --avatar-amber: #f3d89c;
+  --avatar-red: #f5bcb6;
+  --avatar-teal: #b4e3dd;
+  --avatar-slate: #cdd4e4;
+  --avatar-rose: #f4c4da;
+  --avatar-ink: #171b2e;
+  --r-card: 28px;
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #141116;
-  --surface: #1d1920;
-  --surface-2: #28232c;
-  --line: #37303c;
-  --line-strong: #766d7c;
-  --text: #f1edf3;
-  --muted: #a79dac;
-  --primary: #dda6ce;
-  --primary-hover: #e9bddc;
-  --on-primary: #2a0f23;
-  --primary-soft: #352233;
-  --status-new: #7fb2ea;
-  --status-preparing: #efb15c;
-  --status-ready: #6ccb97;
-  --status-late: #f28a9a;
-  --danger: #f28a9a;
-  --on-danger: #2b0710;
-  --chart-1: #c96bae;
-  --chart-2: #a87718;
-  --chart-3: #1fa37a;
-  --chart-4: #4c7fd0;
-  --chart-context: #6b6272;
-  --overlay: rgb(0 0 0 / 0.6);
-  --shadow-pop: 0 12px 32px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  --bg: #0b1324;
+  --surface: #17233f;
+  --surface-2: rgb(255 255 255 / 0.07);
+  --surface-3: rgb(255 255 255 / 0.11);
+  --line: rgb(255 255 255 / 0.1);
+  --line-strong: #7885a8;
+  --text: #f3f5fb;
+  --muted: #b4bdd4;
+  --primary: #f0b3a2;
+  --primary-hover: #f6c6b8;
+  --on-primary: #2a1512;
+  --primary-soft: rgb(240 179 162 / 0.16);
+  --accent-text: #f3b9a9;
+  --status-new: #ecd193;
+  --status-preparing: #f3b9a9;
+  --status-ready: #a6dcc6;
+  --status-late: #ffa3a3;
+  --danger: #ffa3a3;
+  --danger-fill: #b3303a;
+  --on-danger: #ffffff;
+  --chart-1: #f0b3a2;
+  --chart-2: #ecd193;
+  --chart-3: #a6dcc6;
+  --chart-4: #aab6d6;
+  --chart-context: #8f9bbd;
+  --chart-track: rgb(255 255 255 / 0.06);
+  --overlay: rgb(4 8 18 / 0.62);
+  --focus: #ffffff;
+  --chip-late-bg: rgb(255 255 255 / 0.07);
+  --chip-late-fg: #ffa3a3;
+  --segment-on: rgb(255 255 255 / 0.22);
+  --bar-idle: rgb(150 164 206 / 0.45);
+  --glow-1: rgb(58 88 160 / 0.45);
+  --glow-2: rgb(44 70 135 / 0.38);
+  --glass-bg: linear-gradient(150deg, rgb(120 142 200 / 0.26), rgb(60 84 150 / 0.12) 45%, rgb(110 120 170 / 0.14)), rgb(16 26 52 / 0.55);
+  --glass-edge: inset 1px 1px 0 rgb(255 255 255 / 0.16);
+  --tabs-bg: linear-gradient(180deg, rgb(44 70 140 / 0.62), rgb(26 42 88 / 0.62));
+  --tabs-line: rgb(255 255 255 / 0.14);
+  --dock-bg: linear-gradient(180deg, rgb(44 70 140 / 0.62), rgb(26 42 88 / 0.62));
+  --dock-line: rgb(255 255 255 / 0.14);
+  --dock-fg: #f3f5fb;
+  --dock-active: rgb(255 255 255 / 0.12);
+  --card-shadow: 0 18px 40px rgb(3 8 20 / 0.28);
+  --pop-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+}
+
+@media (max-width: 640px) {
+  :root { --r-card: 22px; }
 }
 
 @theme inline {
@@ -68,6 +142,7 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-text: var(--text);
@@ -76,47 +151,186 @@
   --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-primary-soft: var(--primary-soft);
+  --color-accent-text: var(--accent-text);
   --color-status-new: var(--status-new);
   --color-status-preparing: var(--status-preparing);
   --color-status-ready: var(--status-ready);
   --color-status-late: var(--status-late);
   --color-danger: var(--danger);
+  --color-danger-fill: var(--danger-fill);
   --color-on-danger: var(--on-danger);
+  --color-chart-track: var(--chart-track);
   --color-overlay: var(--overlay);
+  --color-butter: var(--butter-a);
+  --color-butter-strong: var(--butter-b);
+  --color-on-butter: var(--butter-text);
+  --color-peach: var(--peach-a);
+  --color-peach-strong: var(--peach-b);
+  --color-on-peach: var(--peach-text);
+  --color-mint: var(--mint-a);
+  --color-mint-strong: var(--mint-b);
+  --color-on-mint: var(--mint-text);
+  --color-slate: var(--slate-a);
+  --color-on-slate: var(--slate-text);
+  --color-ink-dark: var(--ink-dark);
+  --color-ink-navy: var(--ink-navy);
+  --color-white: var(--white);
+  --color-avatar-ink: var(--avatar-ink);
   --shadow-*: initial;
-  --shadow-pop: var(--shadow-pop);
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Figtree Variable', ui-sans-serif, sans-serif;
+  --shadow-card: var(--card-shadow);
+  --shadow-pop: var(--pop-shadow);
+  --shadow-accent: 0 8px 20px rgb(232 140 116 / 0.32);
+  --shadow-tile: 0 8px 20px rgb(3 8 20 / 0.18);
+  --font-sans: 'Urbanist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Urbanist Variable', ui-sans-serif, system-ui, sans-serif;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-13: 0.8125rem;
-  --text-13--line-height: 1.15rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-xl: 1.25rem;
+  --text-13--line-height: 1rem;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1.0625rem;
+  --text-base--line-height: 1.375rem;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.625rem;
   --text-2xl: 1.75rem;
-  --text-2xl--line-height: 2.1rem;
-  --text-3xl: 2.25rem;
-  --text-3xl--line-height: 2.5rem;
-  --radius-card: 12px;
-  --radius-control: 8px;
+  --text-2xl--line-height: 1.8125rem;
+  --text-3xl: 2.375rem;
+  --text-3xl--line-height: 2.4375rem;
+  --text-4xl: 2.75rem;
+  --text-4xl--line-height: 3rem;
+  --radius-card: var(--r-card);
+  --radius-tile: 22px;
+  --radius-inner: 14px;
+  --radius-control: 14px;
+  --radius-dialog: 26px;
+  --radius-drawer: 28px;
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --default-transition-duration: 140ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @layer base {
+  html { background: var(--bg); }
   body {
-    background: var(--bg);
     color: var(--text);
     font-family: var(--font-sans);
-    font-size: 0.875rem;
-    line-height: 1.45;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.34;
     -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.01em; text-wrap: balance; }
-  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle 55vw at 28% 18%, var(--glow-1), transparent),
+      radial-gradient(circle 45vw at 88% 70%, var(--glow-2), transparent);
+  }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
   button:not(:disabled), [role='button'], summary, label:has(input[type='checkbox']) { cursor: pointer; }
+  select option { background: var(--surface); color: var(--text); }
+
+  /* Dolu kartların içinde metin, çizgi ve durum renkleri yerelde koyu tona döner. */
+  :where(.tile-butter, .tile-peach, .tile-mint) {
+    color-scheme: light;
+    --line: rgb(20 26 46 / 0.16);
+    --line-strong: rgb(20 26 46 / 0.55);
+    --surface-2: rgb(255 255 255 / 0.28);
+    --surface-3: rgb(255 255 255 / 0.5);
+    --accent-text: var(--text);
+    --status-new: var(--text);
+    --status-preparing: var(--text);
+    --status-ready: var(--text);
+    --status-late: #7d1f12;
+    --danger: #7d1f12;
+    --chip-late-bg: #ffffff;
+    --chip-late-fg: #a32d1b;
+    --chart-track: rgb(20 26 46 / 0.12);
+    --focus: #141a2e;
+  }
+  :where(.tile-slate) {
+    color-scheme: dark;
+    --line: rgb(255 255 255 / 0.16);
+    --line-strong: rgb(255 255 255 / 0.55);
+    --surface-2: rgb(0 0 0 / 0.18);
+    --surface-3: rgb(0 0 0 / 0.28);
+    --accent-text: var(--text);
+    --status-new: var(--text);
+    --status-preparing: var(--text);
+    --status-ready: var(--text);
+    --status-late: #ffd0d0;
+    --danger: #ffd0d0;
+    --chip-late-bg: #ffffff;
+    --chip-late-fg: #a32d1b;
+    --focus: #ffffff;
+  }
 }
 
 @utility num { font-variant-numeric: tabular-nums; }
+
+@utility glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--line);
+  box-shadow: var(--glass-edge), var(--card-shadow);
+}
+@utility tabs-surface {
+  background: var(--tabs-bg);
+  border: 1px solid var(--tabs-line);
+}
+@utility dock-surface {
+  --muted: var(--dock-fg);
+  --surface-2: var(--dock-active);
+  --focus: #ffffff;
+  background: var(--dock-bg);
+  border: 1px solid var(--dock-line);
+  color: var(--dock-fg);
+  backdrop-filter: blur(18px);
+}
+
+@utility tile-butter {
+  --text: var(--butter-text);
+  --muted: var(--butter-muted);
+  color: var(--text);
+  background: linear-gradient(140deg, var(--butter-a), var(--butter-b));
+}
+@utility tile-peach {
+  --text: var(--peach-text);
+  --muted: var(--peach-muted);
+  color: var(--text);
+  background: linear-gradient(140deg, var(--peach-a), var(--peach-b));
+}
+@utility tile-mint {
+  --text: var(--mint-text);
+  --muted: var(--mint-muted);
+  color: var(--text);
+  background: linear-gradient(140deg, var(--mint-a), var(--mint-b));
+}
+@utility tile-slate {
+  --text: var(--slate-text);
+  --muted: var(--slate-muted);
+  color: var(--text);
+  background: linear-gradient(140deg, var(--slate-a), var(--slate-b));
+}
+@utility tile-hatched {
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  background: repeating-linear-gradient(45deg, var(--surface-2) 0 6px, var(--line) 6px 12px);
+}
+@utility tile-outline {
+  background: var(--surface-2);
+  border: 1px solid var(--line-strong);
+}
+
+/* 40px görünen daire/hapın dokunma alanını 44px'e tamamlar. */
+@utility hit {
+  position: relative;
+  &::after { content: ''; position: absolute; inset: -3px; }
+}
 
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } }

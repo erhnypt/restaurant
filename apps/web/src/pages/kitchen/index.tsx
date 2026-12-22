@@ -152,7 +152,7 @@ function Column({ status, count, hidden, children }: { status: OrderStatus; coun
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const meta = ORDER_META[status];
   return (
-    <section ref={setNodeRef} aria-label={meta.label} className={cn('min-w-0 rounded-card border border-line bg-surface-2 p-2', isOver && 'border-primary', hidden && 'max-md:hidden')}>
+    <section ref={setNodeRef} aria-label={meta.label} className={cn('min-w-0 rounded-card border border-line bg-surface-2 p-2', isOver && 'border-accent-text', hidden && 'max-md:hidden')}>
       <h2 className={cn('mb-2 flex items-center gap-2 px-1 text-base font-bold', TONE_TEXT[meta.tone])}>
         <meta.icon aria-hidden className="size-4" />
         {meta.label}

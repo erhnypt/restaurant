@@ -5,23 +5,31 @@
 
 ## Yerleşim
 
-| Klasör | İçerik | Sahip |
-|---|---|---|
-| `surfaces/` | host'a göre router'lar (tanıtım / kiracı / platform) | P4 |
-| `app/`, `ui/`, `lib/`, `styles/` | kabuk, tasarım sistemi, istemci | P4 |
-| `pages/{overview,kitchen,floor,reservations,guests}` | yer tutucu `index.tsx` | P5 |
-| `pages/{menu,inventory,staff,reports}` | yer tutucu `index.tsx` | P6 |
-| `features/order-entry` | `NewOrderDrawer({open,onOpenChange})` yer tutucusu | P5 |
+| Klasör | İçerik |
+|---|---|
+| `surfaces/` | host'a göre router'lar (tanıtım / kiracı / platform) |
+| `app/`, `ui/`, `lib/`, `styles/` | kabuk, tasarım sistemi, istemci |
+| `pages/*` | sayfalar (`index.tsx` varsayılan export, tembel yüklenir) |
+| `features/order-entry` | yeni sipariş çekmecesi, ürün seçici, durum etiketleri |
 
-**Router'a dokunmayın.** Her sayfa `pages/<klasör>/index.tsx` varsayılan export'udur (tembel yüklenir).
+Tasarım şartnamesi: `docs/03-tasarim.md`. **Router'a dokunmayın.**
 Yollar `/`, `/mutfak`, `/salon`, `/rezervasyonlar`, `/misafirler`, `/menu`, `/stok`, `/personel`, `/raporlar`
-(hepsi `/*`: alt `<Routes>` kurabilirsiniz). Sayfa başlığı üst çubukta; sayfada `<h1>` koymayın.
-Rol izni router'da denetlenir; **plan özelliği sayfada**: `<FeatureGate feature="inventory">` veya
-`<UpgradeScreen />` (`app/gates`).
+(hepsi `/*`). Rol izni router'da denetlenir; **plan özelliği sayfada**: `<FeatureGate feature="inventory">`.
 
 Derin bağlantılar (kabuk bunlara yönlendirir, sayfa `useSearchParams` ile açmalı):
 `/rezervasyonlar?yeni=1`, `/misafirler?yeni=1`, `/misafirler?misafir=<id>`, `/menu?yeni=1`,
-`/menu?urun=<id>`, `/salon?masa=<id>`, `/salon?adisyon=<id>`.
+`/menu?urun=<id>`, `/salon?masa=<id>`, `/salon?adisyon=<id>`, `/salon?bekleme=1`.
+
+## Sayfa başlığı
+
+h1'i **her zaman Shell** basar (`app/nav.ts` `title`); sayfada `<h1>` koymayın. İstatistik ve eylemler portal ile:
+
+```tsx
+import { PageActions, PageStats } from '../../app/shell/PageHead';
+<PageStats><HeadStat icon={Users} value={8} label="Şu an vardiyada" badge="▲ %3" badgeTone="ready" /></PageStats>
+<PageActions><SegmentedControl … /></PageActions>
+```
+En çok 3 `HeadStat`. Araç satırı (süzgeç + birincil düğme) sayfanın kendi ilk satırıdır. Kart aralığı `gap-4`.
 
 ## Oturum
 
@@ -56,11 +64,16 @@ const pay = useApiMutation({
 
 ## Bileşenler (`import { ... } from '../../ui'`)
 
-`Button` (variant primary|secondary|ghost|danger|dangerOutline, size md|lg, loading, icon), `IconButton` (label zorunlu),
-`Field` + `Input`/`Textarea`/`Select`, `FormError`, `NumberStepper` (`decimals`), `QtyInput` (ondalıklı miktar), `MoneyInput` (kuruş), `Switch`, `Checkbox`,
-`Tabs`, `SegmentedControl`, `Card`/`CardTitle`, `StatTile`, `Chip` (tone new|preparing|ready|late), `Badge`, `Avatar`,
-`Timer` (since, targetMin), `Table` (390px'te karta döner), `Drawer` (wide), `Dialog`, `ConfirmDialog`, `Menu`,
-`Popover`, `Tooltip`, `EmptyState`, `ErrorState`, `Skeleton`/`PageSkeleton`, `PageHeader`, `ChartFrame`.
+- Yüzey: `Card` (cam), `CardTitle` (`meta`, `action`, `to`+`toLabel`), `InnerPanel`, `Tile tone=butter|peach|mint|slate|hatched|outline`, `TILE_CLASS`.
+- Düğme: `Button` (primary|secondary|ghost|danger|dangerOutline|dark|white; md|lg), `IconButton`, `CircleButton`, `CircleLink` (`label` zorunlu).
+- Gösterge: `HeadStat`, `StatTile` (yalnız ikincil yerler), `Chip` (neutral|primary|new|preparing|ready|slate|late), `Badge`,
+  `Avatar` (`color`, `online`), `Timer`, `ProgressBar` (`value,max,tone,marker,label`), `RankRow` (`rank,title,value,amount,max,sub`),
+  `Donut` (`value/max` veya `segments`, `center`, `caption`, `label`), `BarTrack` (`value,max,highlight`, yükseklik `className`).
+- Seçim: `FilterChips` (`label,value,onValueChange,options:{value,label,count?,dot?,icon?}`), `SegmentedControl`, `Tabs` (`icon` isteğe bağlı).
+- Form: `Field`, `Input`, `Textarea`, `Select`, `SearchInput`, `FormError`, `NumberStepper`, `QtyInput`, `MoneyInput`, `Switch` (`hideLabel`), `Checkbox`.
+- Diğer: `Table` (390px'te karta döner), `Drawer` (`wide`), `Dialog`, `ConfirmDialog`, `Menu`, `Popover`, `Tooltip`, `EmptyState`, `ErrorState`, `Skeleton`/`PageSkeleton`, `PageHeader`, `ChartFrame`.
+
+Durum etiketleri (`features/order-entry/labels`): `ORDER_META`, `TABLE_META`, `RESERVATION_META` → `{ label, tone, tile, icon }`.
 
 ```tsx
 <Drawer open={!!id} onOpenChange={(o) => !o && close()} title="Masa 4" wide footer={<Button variant="primary">Ödeme al</Button>}>…</Drawer>
@@ -95,7 +108,9 @@ Seri renkleri sabit sırada; tek y ekseni; iki farklı ölçek = iki grafik.
 
 ## Stil kuralları
 
-Renk yalnızca token sınıfları (`bg-surface`, `text-muted`, `text-status-late`, `var(--chart-1)`); hex yasak (lint),
-Tailwind'in hazır renkleri kapalı. Kart: `rounded-card border border-line bg-surface`; kontrol `rounded-control`;
-gölge yalnız açılır katmanda. Büyük sayı `font-display num`. Dokunma hedefi `min-h-11`.
-Biçim: `formatMoney/formatDate/formatTime/formatDuration` (`lib/format`).
+Renk yalnızca token sınıfları (`bg-surface-2`, `text-muted`, `text-accent-text`, `text-status-late`, `var(--chart-1)`); hex yasak
+(lint), Tailwind'in hazır renkleri kapalı. `bg-primary` yalnız dolgu; metin/kenar için `accent-text`. Kart: `<Card>` (veya
+`glass rounded-card`). Dolu kart içinde `text-text`, `text-muted`, `bg-surface-2` kendiliğinden koyu tona döner; portal
+açmayan her bileşen uyar. Köşe: `rounded-card|tile|inner|control`, hap `rounded-full`. Büyük sayı `num font-bold` (`text-4xl`).
+Dokunma hedefi `min-h-11`; 40px görünen daire için `hit` yardımcı sınıfı. Biçim: `formatMoney/formatDate/formatTime/formatDuration`.
+Yatay şeritte `scrollIntoView` kullanmayın (klavye gezinme başlangıcını taşır): `lib/scrollToActive`.

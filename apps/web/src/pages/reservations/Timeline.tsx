@@ -44,7 +44,7 @@ export function Timeline({ tables, rows, timeZone, dayStartHour, onOpen }: {
                     aria-label={`${r.guestName}, ${formatTime(r.startsAt)}, ${meta.label}`}
                     title={meta.label}
                     className={cn('absolute inset-y-1 flex items-center gap-1 overflow-hidden rounded-control border bg-primary-soft px-2 text-left text-xs font-semibold',
-                      r.status === 'pending' ? 'border-dashed border-line-strong' : 'border-primary')}
+                      r.status === 'pending' ? 'border-dashed border-line-strong' : 'border-accent-text')}
                     style={{
                       left: (hourOf(r.startsAt) - from) * HOUR_PX,
                       width: Math.max(48, ((Date.parse(r.endsAt) - Date.parse(r.startsAt)) / 3_600_000) * HOUR_PX - 2),

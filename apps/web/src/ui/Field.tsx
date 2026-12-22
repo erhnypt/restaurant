@@ -1,8 +1,9 @@
+import { Search } from 'lucide-react';
 import { useId, type ComponentProps, type ReactElement, type ReactNode, cloneElement } from 'react';
 import { cn } from '../lib/cn';
 
 export const controlStyles =
-  'w-full min-h-11 rounded-control border border-line-strong bg-surface px-3 text-base text-text placeholder:text-muted disabled:bg-surface-2 disabled:opacity-70 aria-invalid:border-danger sm:text-sm';
+  'w-full min-h-[46px] rounded-control border border-line-strong bg-surface-3 px-3.5 text-[1rem] text-text placeholder:text-muted disabled:bg-surface-2 disabled:opacity-70 aria-invalid:border-danger sm:text-sm';
 
 export const Input = ({ className, ...rest }: ComponentProps<'input'>) => <input className={cn(controlStyles, className)} {...rest} />;
 export const Textarea = ({ className, ...rest }: ComponentProps<'textarea'>) => (
@@ -42,8 +43,18 @@ export function Field({ label, error, hint, optional, className, children }: Fie
 export function FormError({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return (
-    <p role="alert" className="rounded-control border border-danger px-3 py-2 text-13 font-medium text-danger">
+    <p role="alert" className="rounded-control border border-danger px-3 py-2 text-13 font-semibold text-danger">
       {children}
     </p>
+  );
+}
+
+/** Araç satırı araması: hap, solda ikon. */
+export function SearchInput({ className, ...rest }: ComponentProps<'input'>) {
+  return (
+    <span className={cn('relative block', className)}>
+      <Search aria-hidden className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" />
+      <input type="search" className={cn(controlStyles, 'min-h-11 rounded-full pl-11')} {...rest} />
+    </span>
   );
 }

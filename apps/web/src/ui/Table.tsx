@@ -31,7 +31,7 @@ export function Table<T>({ columns, rows, rowKey, onRowClick, caption }: {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={rowKey(row)} className={cn('border-b border-line last:border-0', onRowClick && 'cursor-pointer hover:bg-surface-2')} onClick={onRowClick && (() => onRowClick(row))}>
+              <tr key={rowKey(row)} className={cn('h-15 border-b border-line last:border-0 [&>td:first-child]:rounded-l-inner [&>td:last-child]:rounded-r-inner [&:hover>td]:bg-surface-2', onRowClick && 'cursor-pointer')} onClick={onRowClick && (() => onRowClick(row))}>
                 {columns.map((c, i) => (
                   <td key={i} className={cn('px-3 py-2 align-middle', c.align === 'right' && 'num text-right', c.className)}>
                     {onRowClick && c === primary ? (

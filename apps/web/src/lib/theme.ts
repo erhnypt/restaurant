@@ -7,7 +7,7 @@ const listeners = new Set<() => void>();
 
 export const getTheme = (): ThemeChoice => {
   const v = localStorage.getItem(KEY);
-  return v === 'light' || v === 'dark' ? v : 'system';
+  return v === 'light' || v === 'dark' || v === 'system' ? v : 'dark';
 };
 export const isDark = () => getTheme() === 'dark' || (getTheme() === 'system' && media.matches);
 

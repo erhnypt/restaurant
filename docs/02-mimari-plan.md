@@ -292,26 +292,30 @@ Events     GET /events  (SSE)
 
 **Platform (`admin.BASE`):** giriş, özet (aktif, deneme, geciken, MRR), işletmeler + detay (plan, durum, ödeme işaretle, askı, deneme uzat, sahip şifre bağlantısı), faturalar, planlar, denetim.
 
-**Tasarım sistemi.** Referanstan bilinçli ayrışma: lacivert cam zemin, şeftali-nane-kehribar dolu kartlar, üst hap sekme ve yüzen dock **yok**.
-- **Yerleşim:** sol kenar çubuğu, üç grup (Servis: Genel Bakış, Mutfak, Salon, Rezervasyon / İşletme: Menü, Stok, Personel / Yönetim: Raporlar, Ayarlar), daraltılabilir. Üst çubukta sayfa başlığı, arama, Yeni, bildirim, hesap. Mobilde 5 öğeli alt çubuk (Özet, Mutfak, Salon, Rezervasyon, Diğer).
-- **Yüzey:** düz, opak, 1px kenarlık; gölge yalnızca açılır katmanda. Köşe 12 / kontrol 8. Boşluk 4'ün katları.
-- **Yazı:** başlık ve büyük sayı Bricolage Grotesque, metin Figtree (`@fontsource-variable`, latin-ext). Sayılarda `tabular-nums`. Ölçek 12/13/14/16/20/28/36.
+**Tasarım sistemi.** Kullanıcı kararı: görünüm referansın yerleşimi ve görsel diliyle **aynı** olacak (önceki "bilinçli ayrışma" iptal). Referansın kodu, CSS/JS'i, logosu, adı, fotoğrafları ve metinleri alınmaz; renk değerleri ekran görüntüsüne bakılarak bizim için seçildi. Ayrıntılı şartname: `docs/03-tasarim.md`.
+- **Yerleşim:** üstte marka + sekiz sekmeli hap + saat/etkinlik/bildirim/hesap; solda yüzen dock (ara, yeni sipariş, rezervasyon, bekleme listesi, tükendi, misafirler, dışa aktar, ayarlar, tema). <1024: sekmeler yapışkan şerit, dock altta hap. h1'i kabuk basar.
+- **Yüzey:** lacivert zemin + iki radyal ışıma; cam kartlar; dolu "tile" kartlar (tereyağı, şeftali, nane, arduvaz). Köşe 28 (mobil 22) / tile 22 / kontrol 14; düğme ve sekmeler hap. Varsayılan tema koyu.
+- **Yazı:** Urbanist (`@fontsource-variable/urbanist`); `₺` yedek fonttan gelir. Ölçek 12/13/15/17/22/28/38/44.
 
 | Token | Açık | Koyu |
 |---|---|---|
-| bg / surface / surface-2 | #F5F4F6 / #FFFFFF / #ECEAEE | #141116 / #1D1920 / #28232C |
-| line / text / muted | #DDD9E0 / #1E1820 / #675E6B | #37303C / #F1EDF3 / #A79DAC |
-| primary (patlıcan) / on-primary | #6A2C5B / #FFFFFF | #DDA6CE / #2A0F23 |
-| status-new | #2563A8 | #7FB2EA |
-| status-preparing | #A35A00 | #EFB15C |
-| status-ready | #1C7548 | #6CCB97 |
-| status-late / danger | #B3203A | #F28A9A |
+| bg / surface | #E6EBF6 / #F8F9FD | #0B1324 / #17233F |
+| text / muted | #141A2E / #525B75 | #F3F5FB / #B4BDD4 |
+| line-strong | #7A849F | #7885A8 |
+| primary (dolgu) / on-primary | #F0B3A2 / #2A1512 | #F0B3A2 / #2A1512 |
+| accent-text | #9A3D28 | #F3B9A9 |
+| status-new | #735000 | #ECD193 |
+| status-preparing | #9A3D28 | #F3B9A9 |
+| status-ready | #14614A | #A6DCC6 |
+| status-late / danger | #A8262F | #FFA3A3 |
 
-- Durum rengi yalnızca çip, süre ve ikonla verilir; kart zemini nötr. Durum hiçbir zaman yalnızca renkle anlatılmaz.
-- Renkler yalnızca CSS değişkeni; bileşende hex yasak. Kontrast WCAG AA (P4 doğrular, gerekirse tonu ayarlar).
-- Bileşenler (`src/ui`): Button, IconButton, Input, Select, NumberStepper, MoneyInput, Switch, Checkbox, Tabs, SegmentedControl, Card, StatTile, Chip, Badge, Table, Drawer, Dialog, ConfirmDialog, Menu, Tooltip, EmptyState, ErrorState, Skeleton, Avatar (baş harf), Timer, ChartFrame, PageHeader.
+Tile renkleri iki temada aynıdır: butter #F5E1B4→#E3C480, peach #F6CABD→#E8A390, mint #C4EAD9→#97D1B8, slate #46547C→#34406A.
+
+- `bg-primary` yalnız dolgudur; şeftali metin/kenar için `accent-text`. Durum hiçbir zaman yalnızca renkle anlatılmaz.
+- Renkler yalnızca CSS değişkeni (`styles/index.css`); bileşende hex yasak. Kontrast WCAG AA.
+- Bileşenler (`src/ui`): önceki küme + HeadStat, CircleButton/CircleLink, InnerPanel, Tile, FilterChips, SearchInput, ProgressBar, RankRow, Donut, BarTrack.
 - Dokunma hedefi ≥44px. Mutfak panosu 1024px tablette, diğer her ekran 390px'te kullanılabilir. Sürüklenen her işin düğmeli karşılığı var.
-- Sürüm 1'de fotoğraf yok; üründe baş harf + kategori rengi.
+- Sürüm 1'de fotoğraf yok; üründe ve kişide baş harf.
 
 ## 8. Dağıtım ve KVKK
 

@@ -4,7 +4,7 @@ import { cn } from '../../lib/cn';
 import { formatDate } from '../../lib/format';
 import { useSession } from '../session';
 
-export function SubscriptionBanner() {
+export function SubscriptionBanner({ className }: { className?: string }) {
   const { subscription: s, can } = useSession();
   let text: string | null = null;
   let urgent = true;
@@ -23,10 +23,10 @@ export function SubscriptionBanner() {
       role="status"
       data-testid="subscription-banner"
       data-status={s.status}
-      className={cn('flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-4 py-2 font-medium', urgent ? 'bg-surface-2' : 'bg-primary-soft')}
+      className={cn('flex min-h-11 flex-wrap items-center gap-x-3 rounded-[22px] px-4 font-semibold', urgent ? 'tile-peach' : 'glass', className)}
     >
-      <Icon aria-hidden className={cn('size-4 shrink-0', urgent ? 'text-status-late' : 'text-primary')} />
-      <span className="min-w-0 flex-1">{text}</span>
+      <Icon aria-hidden className={cn('size-4 shrink-0', !urgent && 'text-accent-text')} />
+      <span className="min-w-0 flex-1 py-2">{text}</span>
       {can('billing.read') && (
         <Link to="/ayarlar/abonelik" className="inline-flex min-h-11 items-center font-bold underline underline-offset-4">
           Ödeme bilgileri

@@ -46,7 +46,7 @@ export function SignupPage({ host }: { host: HostInfo }) {
   if (signup.data) {
     return (
       <div className="mx-auto max-w-md px-4 py-12">
-        <div className="rounded-card border border-line bg-surface p-6">
+        <div className="glass rounded-card p-6">
           <h1 className="text-2xl font-bold">Hesabınız hazır</h1>
           <p className="mt-2 text-muted">İşletme adresiniz aşağıda. Kaydedin; ekibiniz de buradan giriş yapacak.</p>
           <p className="mt-3 font-display text-xl font-bold break-all">{signup.data.slug}.{host.baseDomain}</p>
@@ -62,7 +62,7 @@ export function SignupPage({ host }: { host: HostInfo }) {
       <p className="mt-1 mb-5 text-muted">{host.trialDays} gün ücretsiz. Kart bilgisi istenmez.</p>
       <form
         noValidate
-        className="space-y-4 rounded-card border border-line bg-surface p-5"
+        className="glass space-y-4 rounded-card p-5 sm:p-7"
         onSubmit={form.handleSubmit((body) => signup.mutate(body, { onError: (e) => applyApiError(form, e, { SLUG_TAKEN: 'slug', EMAIL_TAKEN: 'email' }) }))}
       >
         <Field label="İşletme adı" error={errors.businessName?.message}>

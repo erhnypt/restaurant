@@ -201,13 +201,13 @@ function ProductEditor({ product, categories, onClose, onCreated }: Props & { pr
           <h3 id="recipe-title" className="text-base font-bold">Reçete (1 porsiyon)</h3>
           {!recipeAllowed ? (
             <p className="text-muted">
-              Reçete ve maliyet takibi planınızda yok. {can('billing.read') && <Link to="/ayarlar/abonelik" className="font-semibold text-primary underline">Aboneliği görüntüle</Link>}
+              Reçete ve maliyet takibi planınızda yok. {can('billing.read') && <Link to="/ayarlar/abonelik" className="font-semibold text-accent-text underline">Aboneliği görüntüle</Link>}
             </p>
           ) : ingredients.isError ? (
             <ErrorState error={ingredients.error} onRetry={() => void ingredients.refetch()} />
           ) : ingredients.data && !ingredients.data.data.length ? (
             <p className="text-muted">
-              Reçete için önce <Link to="/stok" className="font-semibold text-primary underline">stoğa malzeme ekleyin</Link>.
+              Reçete için önce <Link to="/stok" className="font-semibold text-accent-text underline">stoğa malzeme ekleyin</Link>.
             </p>
           ) : (
             <>

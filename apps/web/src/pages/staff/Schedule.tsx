@@ -216,7 +216,7 @@ export function Schedule({ staff }: { staff?: StaffMember[] }) {
                 <tr className="border-b border-line text-13 text-muted">
                   <th scope="col" className="w-44 px-3 py-2 text-left font-semibold">Personel</th>
                   {days.map((d, i) => (
-                    <th key={d} scope="col" className={`px-1 py-2 font-semibold ${d === today ? 'text-primary' : ''}`}>
+                    <th key={d} scope="col" className={`px-1 py-2 font-semibold ${d === today ? 'text-accent-text' : ''}`}>
                       {WEEKDAYS[i]} <span className="num">{dayLabel(d)}</span>
                     </th>
                   ))}
@@ -253,7 +253,7 @@ export function Schedule({ staff }: { staff?: StaffMember[] }) {
               return (
                 <section key={d} className="rounded-card border border-line bg-surface p-3">
                   <header className="flex items-center justify-between gap-2">
-                    <h3 className={`text-base font-bold ${d === today ? 'text-primary' : ''}`}>{WEEKDAYS[i]} {dayLabel(d)}</h3>
+                    <h3 className={`text-base font-bold ${d === today ? 'text-accent-text' : ''}`}>{WEEKDAYS[i]} {dayLabel(d)}</h3>
                     {writable && (
                       <IconButton label={`${dayLabel(d)} için vardiya ekle`} onClick={() => setEditing({ staffId: '', day: d })}><Plus className="size-4" /></IconButton>
                     )}

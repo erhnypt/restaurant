@@ -4,6 +4,7 @@ import { Check, Minus } from 'lucide-react';
 import { Link } from 'react-router';
 import type { z } from 'zod';
 import { api } from '../../lib/api';
+import { cn } from '../../lib/cn';
 import { formatMoney } from '../../lib/format';
 import { FEATURE_LABELS } from '../../lib/labels';
 import { qk } from '../../lib/queryKeys';
@@ -19,9 +20,9 @@ export function PlanCards({ trialDays }: { trialDays: number }) {
   if (!plans.length) return <EmptyState title="Planlar yakında yayınlanacak" />;
   return (
     <ul className="grid gap-4 md:grid-cols-3">
-      {plans.map((p) => (
-        <li key={p.id} className="flex flex-col rounded-card border border-line bg-surface p-5">
-          <h3 className="text-xl font-bold">{p.name}</h3>
+      {plans.map((p, i) => (
+        <li key={p.id} className={cn('glass flex flex-col rounded-card p-5', i === 1 && 'border-accent-text')}>
+          <h3 className="text-xl font-semibold">{p.name}</h3>
           <p className="mt-3">
             <span className="num font-display text-3xl font-bold">{formatMoney(p.priceMonthly).replace(',00', '')}</span>
             <span className="text-muted"> / ay + KDV</span>
@@ -32,7 +33,7 @@ export function PlanCards({ trialDays }: { trialDays: number }) {
             <Line on>Sipariş, mutfak, salon, rezervasyon</Line>
             {PLAN_FEATURES.map((f) => <Line key={f} on={p.features.includes(f)}>{FEATURE_LABELS[f]}</Line>)}
           </ul>
-          <Link to="/kayit" className={buttonStyles({ variant: 'secondary', className: 'mt-auto' })}>
+          <Link to="/kayit" className={buttonStyles({ variant: i === 1 ? 'primary' : 'secondary', className: 'mt-auto' })}>
             {trialDays > 0 ? `${trialDays} gün ücretsiz dene` : 'Hesap aç'}
           </Link>
         </li>
@@ -44,7 +45,7 @@ export function PlanCards({ trialDays }: { trialDays: number }) {
 function Line({ on, children }: { on: boolean; children: string }) {
   return (
     <li className={on ? 'flex gap-2' : 'flex gap-2 text-muted'}>
-      {on ? <Check aria-label="Dahil:" className="mt-0.5 size-4 shrink-0 text-primary" /> : <Minus aria-label="Dahil değil:" className="mt-0.5 size-4 shrink-0" />}
+      {on ? <Check aria-label="Dahil:" className="mt-0.5 size-4 shrink-0 text-accent-text" /> : <Minus aria-label="Dahil değil:" className="mt-0.5 size-4 shrink-0" />}
       {children}
     </li>
   );

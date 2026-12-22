@@ -35,7 +35,7 @@ export function ChangePasswordForm({ currentLabel = 'Mevcut şifre' }: { current
         <Input type="password" autoComplete="new-password" {...form.register('confirm')} />
       </Field>
       <FormError>{errors.root?.message}</FormError>
-      <Button type="submit" variant="primary" loading={save.isPending}>Şifreyi değiştir</Button>
+      <Button type="submit" variant="primary" size="lg" className="w-full" loading={save.isPending}>Şifreyi değiştir</Button>
     </form>
   );
 }

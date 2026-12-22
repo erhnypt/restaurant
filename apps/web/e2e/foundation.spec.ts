@@ -124,6 +124,12 @@ test('yeni mutfak kullanıcısı: geçici şifre, zorunlu değişiklik, izinli m
   const nav = cook.getByRole('navigation', { name: 'Ana menü' });
   await expect(nav.getByRole('link', { name: 'Mutfak' })).toBeVisible();
   for (const hidden of ['Genel Bakış', 'Salon', 'Raporlar']) await expect(nav.getByRole('link', { name: hidden })).toHaveCount(0);
+  // Dock da role göre süzülür.
+  const dock = cook.getByRole('toolbar', { name: 'Hızlı eylemler' });
+  await expect(dock.getByRole('button', { name: 'Ara' })).toBeVisible();
+  for (const hidden of ['Yeni sipariş', 'Yeni rezervasyon', 'Bekleme listesi', 'Misafirler', 'Dışa aktar']) {
+    await expect(dock.getByLabel(hidden)).toHaveCount(0);
+  }
   await cook.goto(at(slug, '/raporlar'));
   await expect(cook.getByText('Bu sayfa için yetkiniz yok')).toBeVisible();
   await cook.context().close();

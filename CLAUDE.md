@@ -20,7 +20,7 @@ Sözleşme: `docs/02-mimari-plan.md` (bölüm 0-6). Envanter: `docs/01-tarama-ra
 
 ## Kurallar
 
-- Arayüz metni Türkçe, kod İngilizce. Referansın kodu, metni, adı, rengi kullanılmaz.
+- Arayüz metni Türkçe, kod İngilizce. Referansın kodu, metni, adı kullanılmaz (görsel dil: `docs/03-tasarim.md`).
 - `package.json`/lockfile, `packages/shared`, `migrations/0001_init.sql`, `apps/api/src/{app,config,db,plugins,lib,types}`,
   `apps/api/test/{helpers,isolation}` P1'indir; eksik bir şey varsa değiştirmeyin, bildirin.
 - TypeScript `~5.9`, Playwright `1.63.0` (`playwright install` çalıştırmayın).

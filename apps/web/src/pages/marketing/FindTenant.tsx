@@ -13,7 +13,8 @@ export function FindTenantPage({ host }: { host: HostInfo }) {
     window.location.assign(surfaceUrl(host.baseDomain, slug, '/giris'));
   };
   return (
-    <div className="mx-auto max-w-sm px-4 py-12">
+    <div className="mx-auto max-w-[440px] px-4 py-12">
+      <div className="glass rounded-card p-5 sm:p-7">
       <h1 className="text-2xl font-bold">İşletmenize giriş</h1>
       <p className="mt-1 mb-5 text-muted">İşletme kodunuz, adresinizin ilk bölümüdür.</p>
       <form onSubmit={submit} noValidate className="space-y-4">
@@ -22,6 +23,7 @@ export function FindTenantPage({ host }: { host: HostInfo }) {
         </Field>
         <Button type="submit" variant="primary" size="lg" className="w-full">Devam et</Button>
       </form>
+      </div>
     </div>
   );
 }

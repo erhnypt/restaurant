@@ -6,7 +6,7 @@ import { api } from '../../lib/api';
 import { cn } from '../../lib/cn';
 import { formatDateTime } from '../../lib/format';
 import { qk } from '../../lib/queryKeys';
-import { Badge, EmptyState, ErrorState, IconButton, Popover, Skeleton } from '../../ui';
+import { EmptyState, ErrorState, IconButton, Popover, Skeleton } from '../../ui';
 
 type Alerts = z.infer<typeof alertsResponse>;
 const ICONS = { low_stock: Package, late_ticket: ChefHat, sold_out: Utensils, unassigned_reservation: CalendarClock, subscription: CreditCard };
@@ -18,9 +18,9 @@ export function Notifications() {
     <Popover
       label="Bildirimler"
       trigger={
-        <IconButton label={items.length ? `Bildirimler (${items.length})` : 'Bildirimler'} className="relative">
+        <IconButton variant="secondary" label={items.length ? `Bildirimler (${items.length})` : 'Bildirimler'} className="relative">
           <Bell className="size-5" />
-          {items.length > 0 && <Badge className="absolute top-1 right-1">{items.length > 9 ? '9+' : items.length}</Badge>}
+          {items.length > 0 && <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-primary" />}
         </IconButton>
       }
     >
