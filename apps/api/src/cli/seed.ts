@@ -645,6 +645,11 @@ export async function seed(now = new Date()): Promise<void> {
     );
   });
   invalidateTenantCache();
+  // Toplu yüklemeden sonra planlayıcı istatistikleri eskidir; autovacuum yetişene kadar rapor sorguları dakikalar sürebilir.
+  const owner = new pg.Client({ connectionString: ownerDatabaseUrl() });
+  await owner.connect();
+  await owner.query('analyze');
+  await owner.end();
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -658,11 +663,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const started = Date.now();
   await seed();
   await closePools();
-  // Toplu yüklemeden sonra planlayıcı istatistikleri eskidir; autovacuum'a kadar özet sorgusu ~10 sn sürerdi.
-  const owner = new pg.Client({ connectionString: ownerDatabaseUrl() });
-  await owner.connect();
-  await owner.query('analyze');
-  await owner.end();
   console.log(`Demo verisi hazır (${((Date.now() - started) / 1000).toFixed(1)} sn).`);
   console.log(`  İşletme : demo  (${USERS.map((u) => u.email).join(', ')})`);
   console.log('  İşletme : ikinci  (sahip@ikinci.test, garson@ikinci.test)');
